@@ -1,0 +1,172 @@
+"use client";
+import { create } from "zustand";
+import type { Category, Venue } from "./venue";
+import type { EventItem } from "./events";
+import { AVAILABLE, HELD, MAX_SEATS, SOLD, findBestSeats, initialStatuses } from "./booking";
+
+export type ViewMode = "overview" | "section" | "seat";
+
+interface BookingState {
+  venue: Venue | null;
+  event: EventItem | null;
+  statuses: Uint8Array;
+  statusVersion: number;
+  selected: number[];
+  hoverSeat: number;
+  hoverSection: number;
+  pointer: { x: number; y: number };
+  mode: ViewMode;
+  focusSection: number;
+  viewSeat: number;
+  filter: Category | null;
+  toast: { id: number; text: string } | null;
+  viewers: number;
+  checkoutOpen: boolean;
+  /** photoreal panorama currently shown in seat view (rendered in Blender Cycles) */
+  pano: { block: string; row: string; seat: number } | null;
+  setPano: (p: BookingState["pano"]) => void;
+
+  init: (venue: Venue, event: EventItem) => void;
+  toggleSeat: (i: number) => void;
+  removeSeat: (i: number) => void;
+  clearSelection: () => void;
+  setHover: (seat: number, section: number, x: number, y: number) => void;
+  focus: (section: number) => void;
+  overview: () => void;
+  viewFromSeat: (i: number) => void;
+  setFilter: (c: Category | null) => void;
+  bestAvailable: (n: number, c: Category | null) => void;
+  simulateTick: () => void;
+  showToast: (text: string) => void;
+  setCheckoutOpen: (open: boolean) => void;
+  markSold: (seats: number[]) => void;
+}
+
+const heldUntil = new Map<number, number>();
+
+export const useBooking = create<BookingState>((set, get) => ({
+  venue: null,
+  event: null,
+  statuses: new Uint8Array(0),
+  statusVersion: 0,
+  selected: [],
+  hoverSeat: -1,
+  hoverSection: -1,
+  pointer: { x: 0, y: 0 },
+  mode: "overview",
+  focusSection: -1,
+  viewSeat: -1,
+  filter: null,
+  toast: null,
+  viewers: 0,
+  checkoutOpen: false,
+  pano: null,
+  setPano: (pano) => set({ pano }),
+
+  init: (venue, event) => {
+    heldUntil.clear();
+    set({
+      venue,
+      event,
+      statuses: initialStatuses(venue, event.id, event.demand),
+      statusVersion: 1,
+      selected: [],
+      hoverSeat: -1,
+      hoverSection: -1,
+      mode: "overview",
+      focusSection: -1,
+      viewSeat: -1,
+      filter: null,
+      checkoutOpen: false,
+      viewers: 120 + Math.round(event.demand * 400),
+    });
+  },
+
+  toggleSeat: (i) => {
+    const { statuses, selected, venue } = get();
+    if (!venue) return;
+    if (selected.includes(i)) {
+      set({ selected: selected.filter((s) => s !== i) });
+      return;
+    }
+    if (statuses[i] !== AVAILABLE) {
+      get().showToast(statuses[i] === SOLD ? "That seat is already sold" : "Someone is checking out with that seat");
+      return;
+    }
+    if (selected.length >= MAX_SEATS) {
+      get().showToast(`You can book up to ${MAX_SEATS} seats per order`);
+      return;
+    }
+    set({ selected: [...selected, i] });
+  },
+
+  removeSeat: (i) => set({ selected: get().selected.filter((s) => s !== i) }),
+  clearSelection: () => set({ selected: [] }),
+
+  setHover: (seat, section, x, y) => {
+    const s = get();
+    if (s.hoverSeat === seat && s.hoverSection === section) {
+      if (seat !== -1) set({ pointer: { x, y } });
+      return;
+    }
+    set({ hoverSeat: seat, hoverSection: section, pointer: { x, y } });
+  },
+
+  focus: (section) => set({ mode: "section", focusSection: section, viewSeat: -1, hoverSeat: -1, hoverSection: -1 }),
+  overview: () => set({ mode: "overview", focusSection: -1, viewSeat: -1 }),
+  viewFromSeat: (i) => {
+    const v = get().venue;
+    if (!v) return;
+    set({ mode: "seat", viewSeat: i, focusSection: v.sectionOf[i], hoverSeat: -1, hoverSection: -1 });
+  },
+  setFilter: (c) => set({ filter: get().filter === c ? null : c }),
+
+  bestAvailable: (n, c) => {
+    const { venue, statuses, selected } = get();
+    if (!venue) return;
+    const seats = findBestSeats(venue, statuses, n, c, new Set(selected));
+    if (!seats) {
+      get().showToast(`No ${n} seats together${c ? ` in ${c}` : ""}. Try fewer seats or another category.`);
+      return;
+    }
+    set({ selected: seats, mode: "section", focusSection: venue.sectionOf[seats[0]], viewSeat: -1 });
+  },
+
+  // Fake live traffic: other buyers hold seats and some of them buy.
+  simulateTick: () => {
+    const { venue, statuses, selected, statusVersion, viewers } = get();
+    if (!venue) return;
+    const now = Date.now();
+    const mine = new Set(selected);
+    let changed = false;
+    for (const [i, until] of heldUntil) {
+      if (until < now) {
+        statuses[i] = Math.random() < 0.6 ? SOLD : AVAILABLE;
+        heldUntil.delete(i);
+        changed = true;
+      }
+    }
+    const bursts = 1 + Math.floor(Math.random() * 3);
+    for (let b = 0; b < bursts; b++) {
+      const start = Math.floor(Math.random() * venue.count);
+      const n = 1 + Math.floor(Math.random() * 4);
+      for (let k = 0; k < n; k++) {
+        const i = start + k;
+        if (i >= venue.count || statuses[i] !== AVAILABLE || mine.has(i)) continue;
+        statuses[i] = HELD;
+        heldUntil.set(i, now + 6000 + Math.random() * 14000);
+        changed = true;
+      }
+    }
+    const drift = Math.round((Math.random() - 0.5) * 12);
+    set({ viewers: Math.max(40, viewers + drift), ...(changed ? { statusVersion: statusVersion + 1 } : {}) });
+  },
+
+  showToast: (text) => set({ toast: { id: Date.now(), text } }),
+  setCheckoutOpen: (open) => set({ checkoutOpen: open }),
+  markSold: (seats) => {
+    const { statuses, statusVersion } = get();
+    for (const i of seats) statuses[i] = SOLD;
+    set({ statusVersion: statusVersion + 1, selected: [] });
+  },
+}));
