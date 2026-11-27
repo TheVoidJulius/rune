@@ -117,14 +117,15 @@ for ob in scn.objects:
         if n.startswith("Grass_"):
             _, _, p0 = nodes_of(m)
             bc = p0.inputs["Base Color"].default_value
-            p0.inputs["Base Color"].default_value = (bc[0] * 0.3, bc[1] * 0.55, bc[2] * 0.18, 1)
-            p = add_noise_color(m, 0.08, 6, 0.72, 1.12, bump=0.35, bump_scale=60.0)
+            turf = "#3f8a2e" if "Light" in m.name else "#33762a"  # real mown turf greens
+            p0.inputs["Base Color"].default_value = (*lin(turf), 1)
+            p = add_noise_color(m, 0.08, 6, 0.82, 1.08, bump=0.35, bump_scale=60.0)
             p.inputs["Roughness"].default_value = 0.9
             p.inputs["Specular IOR Level"].default_value = 0.25
         elif n == "Pitch":
             add_noise_color(m, 0.9, 8, 0.7, 1.15, bump=0.4, bump_scale=25.0)
         elif n in ("Concrete", "Concrete_Dark", "Aisle_Steps", "Plaza", "Road", "Facade"):
-            p = add_noise_color(m, 0.35, 8, 0.7, 1.05, bump=0.2, bump_scale=12.0)
+            p = add_noise_color(m, 0.35, 8, 0.6, 1.08, bump=0.3, bump_scale=12.0)
             bcc = p.inputs["Base Color"]
             if n in ("Concrete", "Aisle_Steps"):
                 links_ = m.node_tree.links
@@ -144,7 +145,7 @@ for ob in scn.objects:
                 pass
         elif n in ("LED_Boards", "LED_Fascia"):
             _, _, p = nodes_of(m)
-            p.inputs["Emission Strength"].default_value = 0.45
+            p.inputs["Emission Strength"].default_value = 0.22
         elif n == "Tree_Leaves":
             add_noise_color(m, 1.5, 6, 0.6, 1.2, bump=0.5)
 
@@ -365,6 +366,26 @@ for i, deg in enumerate((35, 90, 145, 215, 270, 325)):
     d = target - np.array(lo.location)
     lo.rotation_euler = __import__("mathutils").Vector(d).to_track_quat("-Z", "Y").to_euler()
     RCOL.objects.link(lo)
+
+# stand lighting: downlights under the roof edge and under the upper-tier soffit
+def light_ring(prefix, d, h, n, power, size, tilt):
+    for i in range(n):
+        t = 2 * math.pi * (i + 0.5) / n
+        x, y = (74 + d) * math.cos(t), (66 + d) * math.sin(t)
+        ld = bpy.data.lights.new(f"{prefix}_{i:02d}", "AREA")
+        ld.shape = "RECTANGLE"
+        ld.size, ld.size_y = size, 1.0
+        ld.energy = power
+        ld.color = (1.0, 0.93, 0.82)
+        lo = bpy.data.objects.new(f"{prefix}_{i:02d}", ld)
+        lo.location = (x, y, h)
+        out = math.atan2(y / (66 + d) ** 2, x / (74 + d) ** 2)  # outward normal of the oval
+        lo.rotation_euler = (0, tilt, out)  # point down, tipped toward the seats
+        RCOL.objects.link(lo)
+
+
+light_ring("RoofLight", 29.0, 30.6, 56, 3400, 5.0, math.radians(35))
+light_ring("SoffitLight", 21.5, 11.2, 48, 600, 3.0, math.radians(40))
 
 world = bpy.data.worlds.new("TwilightWorld")
 scn.world = world

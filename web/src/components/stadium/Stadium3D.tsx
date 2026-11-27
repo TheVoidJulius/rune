@@ -73,6 +73,8 @@ function Lighting() {
   return (
     <>
       <hemisphereLight args={["#7d94c4", "#0b0f16", 0.35]} />
+      {/* stand fill, standing in for the roof-edge downlights used in the Cycles renders */}
+      <ambientLight intensity={0.18} color="#ffe9cf" />
       <directionalLight
         ref={key}
         castShadow
@@ -230,7 +232,13 @@ const C_SOLD = new THREE.Color("#1c2029");
 const C_HELD = new THREE.Color("#4a4650");
 const C_SELECTED = new THREE.Color("#ff2e63");
 const C_WHITE = new THREE.Color("#ffffff");
-const CAT_COLORS = CATEGORIES.map((c) => new THREE.Color(CATEGORY_COLOR[c]));
+// moulded-plastic versions of the UI category colours: a little deeper and less saturated
+const CAT_COLORS = CATEGORIES.map((c) => {
+  const col = new THREE.Color(CATEGORY_COLOR[c]);
+  const hsl = { h: 0, s: 0, l: 0 };
+  col.getHSL(hsl);
+  return col.setHSL(hsl.h, hsl.s * 0.78, hsl.l * 0.82);
+});
 
 function Seats() {
   const venue = useBooking((s) => s.venue);
