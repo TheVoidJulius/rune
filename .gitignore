@@ -1,0 +1,10 @@
+# Blender autosaves/backups
+*.blend1
+*.blend2
+
+# Claude local settings
+.claude/settings.local.json
+
+# OS
+Thumbs.db
+.DS_Store
