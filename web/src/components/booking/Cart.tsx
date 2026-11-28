@@ -15,8 +15,13 @@ export default function Cart() {
   const [qty, setQty] = useState(2);
   const [cat, setCat] = useState<Category | null>(null);
 
+  const mode = useBooking((s) => s.mode);
+
   const seats = selected.map((i) => seatInfo(venue, i));
   const { subtotal } = priceBreakdown(seats.map((s) => event.prices[s.section.category]));
+
+  // the seat close-up has its own ticket card
+  if (mode === "closeup") return null;
 
   return (
     <div className="absolute bottom-4 right-4 z-20 w-[360px] max-md:inset-x-3 max-md:bottom-3 max-md:w-auto">

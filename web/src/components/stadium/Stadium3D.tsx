@@ -32,7 +32,7 @@ export default function Stadium3D() {
       flat
       shadows
       dpr={hq ? [1, 1.75] : 1}
-      camera={{ fov: 40, near: 0.3, far: 6000, position: [-380, 45, 430] }}
+      camera={{ fov: 40, near: 0.3, far: 6000, position: [0, 1500, 260] }}
       gl={{ antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: process.env.NODE_ENV !== "production" }}
       onPointerMissed={() => useBooking.getState().setHover(-1, -1, 0, 0)}
     >
@@ -271,7 +271,7 @@ function StadiumModel({ config }: { config: VenueConfig }) {
 
 // ---------------------------------------------------------------- seats
 
-function chairGeometry() {
+function chairProfile() {
   // side profile of a moulded stadium seat: forward = +x, up = +y (before rotation)
   const s = new THREE.Shape();
   s.moveTo(0.2, 0.395);
@@ -283,7 +283,11 @@ function chairGeometry() {
   s.lineTo(-0.195, 0.61);
   s.quadraticCurveTo(-0.18, 0.5, -0.12, 0.415);
   s.quadraticCurveTo(0.02, 0.425, 0.2, 0.395);
-  const shell = new THREE.ExtrudeGeometry(s, { depth: 0.44, bevelEnabled: false, curveSegments: 4 });
+  return s;
+}
+
+function chairGeometry() {
+  const shell = new THREE.ExtrudeGeometry(chairProfile(), { depth: 0.44, bevelEnabled: false, curveSegments: 4 });
   shell.deleteAttribute("uv");
   shell.rotateY(-Math.PI / 2).translate(0.22, 0, 0);
   const post = new THREE.BoxGeometry(0.05, 0.4, 0.05).toNonIndexed().translate(0, 0.2, -0.06);
@@ -291,7 +295,33 @@ function chairGeometry() {
   return mergeGeometries([shell, post])!;
 }
 
-// Physical seat colours (football): red plastic, taken seats in the blue the
+/** Close-up seat: bevelled moulded shell, armrests and a round pedestal (used near the camera). */
+function detailChairGeometry() {
+  const shell = new THREE.ExtrudeGeometry(chairProfile(), {
+    depth: 0.4,
+    bevelEnabled: true,
+    bevelThickness: 0.018,
+    bevelSize: 0.016,
+    bevelSegments: 3,
+    curveSegments: 12,
+  });
+  shell.deleteAttribute("uv");
+  shell.rotateY(-Math.PI / 2).translate(0.2, 0, 0);
+  const parts: THREE.BufferGeometry[] = [shell.toNonIndexed()];
+  const post = new THREE.CylinderGeometry(0.03, 0.04, 0.4, 12).translate(0, 0.2, -0.06).toNonIndexed();
+  const foot = new THREE.CylinderGeometry(0.09, 0.1, 0.02, 16).translate(0, 0.01, -0.06).toNonIndexed();
+  parts.push(post, foot);
+  for (const x of [-0.245, 0.245]) {
+    parts.push(new THREE.BoxGeometry(0.035, 0.035, 0.3).translate(x, 0.6, -0.02).toNonIndexed());
+    parts.push(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 8).translate(x, 0.5, 0.08).toNonIndexed());
+  }
+  for (const g of parts) if (g.getAttribute("uv")) g.deleteAttribute("uv");
+  const merged = mergeGeometries(parts)!;
+  merged.computeVertexNormals();
+  return merged;
+}
+
+// Physical seat colours (football): red plastic, taken seats in the navy the
 // reference uses, hover/stand highlight in orange.
 const F_SEAT = new THREE.Color("#c8261c");
 const F_TAKEN = new THREE.Color("#243a7a");
@@ -311,6 +341,8 @@ const CAT_COLORS = CATEGORIES.map((c) => {
   return col.setHSL(hsl.h, hsl.s * 0.78, hsl.l * 0.82);
 });
 
+const DETAIL_RADIUS = 14; // metres around the close-up seat that get the detailed mesh
+
 function Seats() {
   const venue = useBooking((s) => s.venue);
   const statusVersion = useBooking((s) => s.statusVersion);
@@ -320,11 +352,38 @@ function Seats() {
   const filter = useBooking((s) => s.filter);
   const mode = useBooking((s) => s.mode);
   const focusSection = useBooking((s) => s.focusSection);
+  const focusStand = useBooking((s) => s.focusStand);
+  const closeSeat = useBooking((s) => s.closeSeat);
+  const viewSeat = useBooking((s) => s.viewSeat);
   const ref = useRef<THREE.InstancedMesh>(null);
+  const detailRef = useRef<THREE.InstancedMesh>(null);
   const geometry = useMemo(chairGeometry, []);
+  const detailGeometry = useMemo(detailChairGeometry, []);
   const material = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0, envMapIntensity: 0.9 }), []);
+  const detailMaterial = useMemo(() => new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.35, clearcoatRoughness: 0.4, envMapIntensity: 1 }), []);
+  const baseMatrices = useRef<Float32Array | null>(null);
 
-  // matrices + fast picking (ray vs. seat spheres instead of 40k triangle tests)
+  // seats near the close-up / seat-view camera get the detailed mesh
+  const anchor = mode === "closeup" ? closeSeat : mode === "seat" ? viewSeat : -1;
+  const detail = useMemo(() => {
+    if (!venue || anchor < 0) return [] as number[];
+    const p = venue.positions;
+    const ax = p[anchor * 3];
+    const ay = p[anchor * 3 + 1];
+    const az = p[anchor * 3 + 2];
+    const out: number[] = [];
+    const r2 = DETAIL_RADIUS * DETAIL_RADIUS;
+    for (let i = 0; i < venue.count; i++) {
+      if (venue.sections[venue.sectionOf[i]].kind === "skybox") continue;
+      const dx = p[i * 3] - ax;
+      const dy = p[i * 3 + 1] - ay;
+      const dz = p[i * 3 + 2] - az;
+      if (dx * dx + dy * dy + dz * dz < r2) out.push(i);
+    }
+    return out;
+  }, [venue, anchor]);
+
+  // matrices + fast picking (ray vs. seat spheres instead of 50k triangle tests)
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh || !venue) return;
@@ -338,6 +397,7 @@ function Seats() {
       o.updateMatrix();
       mesh.setMatrixAt(i, o.matrix);
     }
+    baseMatrices.current = (mesh.instanceMatrix.array as Float32Array).slice();
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(venue.count * 3), 3);
     mesh.computeBoundingSphere();
@@ -364,6 +424,25 @@ function Seats() {
     };
   }, [venue]);
 
+  // swap low-poly seats for detailed ones around the camera
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    const dm = detailRef.current;
+    const base = baseMatrices.current;
+    if (!mesh || !base) return;
+    const arr = mesh.instanceMatrix.array as Float32Array;
+    arr.set(base);
+    const zero = new THREE.Matrix4().makeScale(0, 0, 0).elements;
+    for (const i of detail) arr.set(zero, i * 16);
+    mesh.instanceMatrix.needsUpdate = true;
+    if (dm) {
+      detail.forEach((i, k) => (dm.instanceMatrix.array as Float32Array).set(base.subarray(i * 16, i * 16 + 16), k * 16));
+      dm.count = detail.length;
+      dm.instanceMatrix.needsUpdate = true;
+      dm.computeBoundingSphere();
+    }
+  }, [detail]);
+
   useEffect(() => {
     const mesh = ref.current;
     const v = venue;
@@ -375,43 +454,45 @@ function Seats() {
     const filterIdx = filter ? CATEGORIES.indexOf(filter) : -1;
     const catIdx = v.sections.map((s) => CATEGORIES.indexOf(s.category));
     const physical = v.config.kind === "football";
-    const hoverStand = hoverSection >= 0 ? v.sections[hoverSection].stand : null;
+    const hoverStand = mode === "overview" && hoverSection >= 0 ? v.sections[hoverSection].stand : null;
+    const hoverBlock = mode === "stand" ? hoverSection : -1;
+    const highlight = physical ? F_HOVER : C_WHITE;
     const c = new THREE.Color();
     for (let i = 0; i < v.count; i++) {
       const si = v.sectionOf[i];
+      const sec = v.sections[si];
       const st = statuses[i];
-      if (physical) {
-        if (sel[i]) c.copy(C_SELECTED);
-        else if (st === SOLD) c.copy(F_TAKEN);
-        else if (st === HELD) c.copy(F_HELD);
-        else {
-          c.copy(F_SEAT).multiplyScalar(0.9 + ((i * 2654435761) % 1000) / 5000);
-          if (filterIdx >= 0 && catIdx[si] !== filterIdx) c.lerp(C_SOLD, 0.75);
-          if (mode === "overview" && v.sections[si].stand === hoverStand) c.lerp(F_HOVER, 0.85);
-          if (mode !== "overview" && i === hoverSeat) c.lerp(C_WHITE, 0.6);
-        }
-        if (mode === "section" && si !== focusSection && !sel[i]) c.multiplyScalar(0.62);
-        arr[i * 3] = c.r;
-        arr[i * 3 + 1] = c.g;
-        arr[i * 3 + 2] = c.b;
-        continue;
-      }
       if (sel[i]) c.copy(C_SELECTED);
-      else if (st === SOLD) c.copy(C_SOLD);
-      else if (st === HELD) c.copy(C_HELD);
+      else if (st === SOLD) c.copy(physical ? F_TAKEN : C_SOLD);
+      else if (st === HELD) c.copy(physical ? F_HELD : C_HELD);
       else {
-        c.copy(CAT_COLORS[catIdx[si]]);
-        if (filterIdx >= 0 && catIdx[si] !== filterIdx) c.lerp(C_SOLD, 0.8);
-        if (mode === "overview" && si === hoverSection) c.lerp(C_WHITE, 0.55);
-        if (mode !== "overview" && i === hoverSeat) c.lerp(C_WHITE, 0.5);
+        if (physical) c.copy(F_SEAT).multiplyScalar(0.9 + ((i * 2654435761) % 1000) / 5000);
+        else c.copy(CAT_COLORS[catIdx[si]]);
+        if (filterIdx >= 0 && catIdx[si] !== filterIdx) c.lerp(C_SOLD, physical ? 0.75 : 0.8);
+        if (sec.stand === hoverStand || si === hoverBlock) c.lerp(highlight, physical ? 0.85 : 0.55);
+        if ((mode === "section" || mode === "closeup") && i === hoverSeat) c.lerp(C_WHITE, physical ? 0.6 : 0.5);
       }
-      if (mode === "section" && si !== focusSection && !sel[i]) c.multiplyScalar(0.55);
+      if (sel[i]) {
+        // keep selected seats bright
+      } else if (mode === "stand" && sec.stand !== focusStand) c.multiplyScalar(0.55);
+      else if ((mode === "section" || mode === "closeup") && si !== focusSection) c.multiplyScalar(physical ? 0.62 : 0.55);
       arr[i * 3] = c.r;
       arr[i * 3 + 1] = c.g;
       arr[i * 3 + 2] = c.b;
     }
     mesh.instanceColor.needsUpdate = true;
-  }, [venue, statusVersion, selected, hoverSeat, hoverSection, filter, mode, focusSection]);
+    const dm = detailRef.current;
+    if (dm) {
+      if (!dm.instanceColor) dm.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(v.count * 3), 3);
+      const da = dm.instanceColor.array as Float32Array;
+      detail.forEach((i, k) => {
+        da[k * 3] = arr[i * 3];
+        da[k * 3 + 1] = arr[i * 3 + 1];
+        da[k * 3 + 2] = arr[i * 3 + 2];
+      });
+      dm.instanceColor.needsUpdate = true;
+    }
+  }, [venue, statusVersion, selected, hoverSeat, hoverSection, filter, mode, focusSection, focusStand, detail]);
 
   if (!venue) return null;
 
@@ -421,27 +502,47 @@ function Seats() {
     if (i === undefined) return;
     const s = useBooking.getState();
     if (s.mode === "seat") return;
-    s.setHover(s.mode === "overview" ? -1 : i, venue.sectionOf[i], e.nativeEvent.clientX, e.nativeEvent.clientY);
-    if (s.mode === "overview") useBooking.setState({ pointer: { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } });
+    const blockLevel = s.mode === "overview" || s.mode === "stand";
+    s.setHover(blockLevel ? -1 : i, venue.sectionOf[i], e.nativeEvent.clientX, e.nativeEvent.clientY);
+    if (blockLevel) useBooking.setState({ pointer: { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } });
   };
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     if (e.delta > 5 || e.instanceId === undefined) return;
+    const i = e.instanceId;
     const s = useBooking.getState();
-    if (s.mode === "overview") s.focus(venue.sectionOf[e.instanceId]);
-    else if (s.mode === "section") s.toggleSeat(e.instanceId);
+    const sec = venue.sections[venue.sectionOf[i]];
+    if (s.mode === "overview") s.focusStandAt(sec.stand);
+    else if (s.mode === "stand") s.focus(sec.index);
+    else if (s.mode === "section" || s.mode === "closeup") {
+      const had = s.selected.includes(i);
+      s.toggleSeat(i);
+      // dive down to a seat you just picked, like the reference's seat close-up
+      if (!had && useBooking.getState().selected.includes(i)) s.closeup(i);
+    }
   };
 
   return (
-    <instancedMesh
-      key={venue.count}
-      ref={ref}
-      args={[geometry, material, venue.count]}
-      receiveShadow
-      onPointerMove={onMove}
-      onPointerOut={() => useBooking.getState().setHover(-1, -1, 0, 0)}
-      onClick={onClick}
-    />
+    <>
+      <instancedMesh
+        key={venue.count}
+        ref={ref}
+        args={[geometry, material, venue.count]}
+        receiveShadow
+        onPointerMove={onMove}
+        onPointerOut={() => useBooking.getState().setHover(-1, -1, 0, 0)}
+        onClick={onClick}
+      />
+      <instancedMesh
+        key={`detail-${venue.count}`}
+        ref={detailRef}
+        args={[detailGeometry, detailMaterial, 4000]}
+        castShadow
+        receiveShadow
+        frustumCulled={false}
+        raycast={() => null}
+      />
+    </>
   );
 }
 
@@ -627,7 +728,7 @@ function SelectedPins() {
     const mesh = ref.current;
     if (!mesh || !venue) return;
     const p = venue.positions;
-    const scale = mode === "overview" ? 5 : mode === "seat" ? 0.6 : 1.6;
+    const scale = mode === "overview" ? 6 : mode === "stand" ? 3 : mode === "seat" ? 0 : mode === "closeup" ? 0.5 : 1.6;
     selected.forEach((i, k) => {
       const bob = Math.sin(clock.elapsedTime * 3 + k) * 0.15 * scale;
       dummy.position.set(p[i * 3], p[i * 3 + 1] + 1.6 * scale + bob, p[i * 3 + 2]);
@@ -743,6 +844,8 @@ function CameraRig() {
   const venue = useBooking((s) => s.venue);
   const mode = useBooking((s) => s.mode);
   const focusSection = useBooking((s) => s.focusSection);
+  const focusStand = useBooking((s) => s.focusStand);
+  const closeSeat = useBooking((s) => s.closeSeat);
   const viewSeat = useBooking((s) => s.viewSeat);
   const invalidate = useThree((s) => s.invalidate);
 
@@ -756,14 +859,44 @@ function CameraRig() {
       c.touches.two = A.TOUCH_DOLLY_TRUCK;
       c.minDistance = 8;
       c.maxDistance = 520;
-      c.minPolarAngle = 0.1;
+      c.minPolarAngle = 0.02;
       c.maxPolarAngle = Math.PI * 0.47;
     };
 
     if (mode === "overview") {
+      // straight down over the park, like the reference's opening shot
       free();
       c.smoothTime = 1.1;
-      c.setLookAt(...venue.config.overview, true).then(() => (c.smoothTime = 0.7));
+      c.setLookAt(...venue.config.aerial, true).then(() => (c.smoothTime = 0.7));
+    } else if (mode === "stand" && focusStand) {
+      // high over the pitch, looking across at the whole stand
+      free();
+      const secs = venue.sections.filter((s) => s.stand === focusStand && s.kind === "block");
+      let x = 0, y = 0, z = 0, fx = 0, fz = 0, n = 0;
+      for (const s of secs) {
+        x += s.center[0] * s.count;
+        y += s.center[1] * s.count;
+        z += s.center[2] * s.count;
+        fx += s.facing[0] * s.count;
+        fz += s.facing[1] * s.count;
+        n += s.count;
+      }
+      x /= n;
+      y /= n;
+      z /= n;
+      const fl = Math.hypot(fx, fz) || 1;
+      c.setLookAt(x + (fx / fl) * 85, y + 62, z + (fz / fl) * 85, x, y, z, true);
+    } else if (mode === "closeup" && closeSeat >= 0) {
+      // drop down in front of the seat: you see it and its neighbours up close
+      free();
+      const p = venue.positions;
+      const sx = p[closeSeat * 3];
+      const sy = p[closeSeat * 3 + 1];
+      const sz = p[closeSeat * 3 + 2];
+      const fx = Math.sin(venue.yaw[closeSeat]);
+      const fz = Math.cos(venue.yaw[closeSeat]);
+      c.smoothTime = 0.9;
+      c.setLookAt(sx + fx * 3.4, sy + 2.9, sz + fz * 3.4, sx, sy + 0.45, sz, true).then(() => (c.smoothTime = 0.7));
     } else if (mode === "section" && focusSection >= 0) {
       free();
       // stand in front of the block, square-on to the way its seats face
@@ -790,7 +923,7 @@ function CameraRig() {
       });
     }
     invalidate();
-  }, [venue, mode, focusSection, viewSeat, invalidate]);
+  }, [venue, mode, focusSection, focusStand, closeSeat, viewSeat, invalidate]);
 
   return <CameraControls ref={ref} makeDefault smoothTime={0.7} draggingSmoothTime={0.12} />;
 }

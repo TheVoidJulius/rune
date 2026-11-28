@@ -12,6 +12,7 @@ import Cart from "./Cart";
 import Tooltip from "./Tooltip";
 import ModeBar from "./ModeBar";
 import CheckoutSheet from "./CheckoutSheet";
+import SeatTicket from "./SeatTicket";
 
 const Stadium3D = dynamic(() => import("@/components/stadium/Stadium3D"), { ssr: false });
 
@@ -101,6 +102,7 @@ export default function BookingExperience({ eventId }: { eventId: string }) {
           </div>
           <ModeBar />
           <Cart />
+          <SeatTicket />
           <Tooltip />
           <Toast />
           <CheckoutSheet />

@@ -6,7 +6,11 @@ import { AVAILABLE, HELD, MAX_SEATS, SOLD, findBestSeats, initialStatuses } from
 import { presoldSeats } from "./seed";
 import { remoteEnabled, statusFor, type SeatRow, type Snapshot } from "./remote";
 
-export type ViewMode = "overview" | "section" | "seat";
+/**
+ * The dive: overview (aerial, stands) -> stand -> section (a block) -> closeup
+ * (one seat, with its ticket) -> seat (the view from it).
+ */
+export type ViewMode = "overview" | "stand" | "section" | "closeup" | "seat";
 
 interface BookingState {
   venue: Venue | null;
@@ -19,6 +23,9 @@ interface BookingState {
   pointer: { x: number; y: number };
   mode: ViewMode;
   focusSection: number;
+  focusStand: string | null;
+  /** seat the camera has dived down to (closeup) */
+  closeSeat: number;
   viewSeat: number;
   filter: Category | null;
   toast: { id: number; text: string } | null;
@@ -34,6 +41,10 @@ interface BookingState {
   clearSelection: () => void;
   setHover: (seat: number, section: number, x: number, y: number) => void;
   focus: (section: number) => void;
+  focusStandAt: (stand: string) => void;
+  closeup: (seat: number) => void;
+  /** one level back up the dive */
+  back: () => void;
   overview: () => void;
   viewFromSeat: (i: number) => void;
   setFilter: (c: Category | null) => void;
@@ -62,6 +73,8 @@ export const useBooking = create<BookingState>((set, get) => ({
   pointer: { x: 0, y: 0 },
   mode: "overview",
   focusSection: -1,
+  focusStand: null,
+  closeSeat: -1,
   viewSeat: -1,
   filter: null,
   toast: null,
@@ -84,6 +97,8 @@ export const useBooking = create<BookingState>((set, get) => ({
       hoverSection: -1,
       mode: "overview",
       focusSection: -1,
+      focusStand: null,
+      closeSeat: -1,
       viewSeat: -1,
       filter: null,
       checkoutOpen: false,
@@ -121,12 +136,41 @@ export const useBooking = create<BookingState>((set, get) => ({
     set({ hoverSeat: seat, hoverSection: section, pointer: { x, y } });
   },
 
-  focus: (section) => set({ mode: "section", focusSection: section, viewSeat: -1, hoverSeat: -1, hoverSection: -1 }),
-  overview: () => set({ mode: "overview", focusSection: -1, viewSeat: -1 }),
+  focus: (section) => {
+    const v = get().venue;
+    set({
+      mode: "section",
+      focusSection: section,
+      focusStand: v ? v.sections[section].stand : null,
+      closeSeat: -1,
+      viewSeat: -1,
+      hoverSeat: -1,
+      hoverSection: -1,
+    });
+  },
+  focusStandAt: (stand) =>
+    set({ mode: "stand", focusStand: stand, focusSection: -1, closeSeat: -1, viewSeat: -1, hoverSeat: -1, hoverSection: -1 }),
+  closeup: (seat) => {
+    const v = get().venue;
+    if (!v) return;
+    const section = v.sectionOf[seat];
+    set({ mode: "closeup", closeSeat: seat, focusSection: section, focusStand: v.sections[section].stand, viewSeat: -1, hoverSeat: -1 });
+  },
+  back: () => {
+    const { mode, focusSection, focusStand, closeSeat } = get();
+    if (mode === "seat") {
+      if (closeSeat >= 0) get().closeup(closeSeat);
+      else get().focus(focusSection);
+    } else if (mode === "closeup") get().focus(focusSection);
+    else if (mode === "section" && focusStand) get().focusStandAt(focusStand);
+    else get().overview();
+  },
+  overview: () => set({ mode: "overview", focusSection: -1, focusStand: null, closeSeat: -1, viewSeat: -1 }),
   viewFromSeat: (i) => {
     const v = get().venue;
     if (!v) return;
-    set({ mode: "seat", viewSeat: i, focusSection: v.sectionOf[i], hoverSeat: -1, hoverSection: -1 });
+    const section = v.sectionOf[i];
+    set({ mode: "seat", viewSeat: i, focusSection: section, focusStand: v.sections[section].stand, hoverSeat: -1, hoverSection: -1 });
   },
   setFilter: (c) => set({ filter: get().filter === c ? null : c }),
 
@@ -138,7 +182,8 @@ export const useBooking = create<BookingState>((set, get) => ({
       get().showToast(`No ${n} seats together${c ? ` in ${c}` : ""}. Try fewer seats or another category.`);
       return;
     }
-    set({ selected: seats, mode: "section", focusSection: venue.sectionOf[seats[0]], viewSeat: -1 });
+    set({ selected: seats });
+    get().closeup(seats[Math.floor(seats.length / 2)]);
   },
 
   // Expire other buyers' holds. Without Supabase, also fake live traffic:
