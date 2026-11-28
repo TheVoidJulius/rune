@@ -78,7 +78,7 @@ export const VENUES: Record<VenueId, VenueConfig> = {
     aerial: [0, 470, 1, 0, 0, 0],
     // lamp line under the roof ring's inner edge (build_football.py: d_in 31, h 37)
     floodlights: ring(8, 90, 72, 36, 22.5),
-    sunDir: [-0.8794, 0.2419, 0.4101],
+    sunDir: [-0.8002, 0.4695, 0.3731], // build_football.py: 28° late-afternoon sun
     shadowExtent: 150,
   },
 };

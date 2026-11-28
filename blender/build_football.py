@@ -35,8 +35,9 @@ SEAT_PITCH = 0.5
 AISLE = 1.3
 
 TIERS = [
-    dict(code="1", name="Lower Tier", d0=0.0, base=0.0, front=1.3, rows=24, tread=0.80, riser=0.36, back_bottom=0.0),
-    dict(code="2", name="Upper Tier", d0=22.5, base=15.0, front=1.2, rows=26, tread=0.85, riser=0.56, back_bottom=15.0),
+    # parapet: wall height behind the last row (the lower one stays under the skybox floor so it doesn't block the boxes' view)
+    dict(code="1", name="Lower Tier", d0=0.0, base=0.0, front=1.3, rows=24, tread=0.80, riser=0.36, back_bottom=0.0, parapet=0.45),
+    dict(code="2", name="Upper Tier", d0=22.5, base=15.0, front=1.2, rows=26, tread=0.85, riser=0.56, back_bottom=15.0, parapet=1.1),
 ]
 SKYBOX = dict(front=20.2, back=25.6, floor=10.2, ceil=13.7, per_side=10, rows=2, per_row=4)
 ROOF = dict(d_in=31.0, d_out=48.0, h_in=37.0, h_out=34.0, thick=0.5)
@@ -329,7 +330,7 @@ def tier_profile(T):
             prof.append((d0 + (i + 1) * tread, h(i + 1)))
     d_end = d0 + rows * tread
     top = h(rows - 1)
-    prof += [(d_end, top + 1.1), (d_end + 0.3, top + 1.1), (d_end + 0.3, T["back_bottom"])]
+    prof += [(d_end, top + T["parapet"]), (d_end + 0.3, top + T["parapet"]), (d_end + 0.3, T["back_bottom"])]
     return prof, d_end, top
 
 
@@ -558,7 +559,11 @@ for side, (ta, tb2), stand in (("N", (math.radians(62), math.radians(118)), "Nor
 glass_b.build("Skybox_Glass", [M["glass"]])
 frame_b.build("Skybox_Frames", [M["steel"]])
 int_b.build("Skybox_Interiors", [M["wood"], M["wall"]])
-chair_b.build("Skybox_Chairs", [M["leather"]])
+chairs = chair_b.build("Skybox_Chairs", [M["leather"]])
+cbev = chairs.modifiers.new("Upholstery", "BEVEL")  # soft upholstered edges instead of hard boxes
+cbev.width = 0.045
+cbev.segments = 1  # web export: a chamfer keeps the GLB small; render_football_views.py raises this
+chairs.modifiers.new("WN", "WEIGHTED_NORMAL")
 sections += sky_sections
 
 # ---------------------------------------------------------------- park trees (positions only; instanced at runtime)
@@ -647,7 +652,7 @@ sun_d.energy = 4.5
 sun_d.angle = math.radians(0.6)
 sun_d.color = (1.0, 0.86, 0.68)
 sun = bpy.data.objects.new("LGT_Key_Sun", sun_d)
-SUN_ELEV, SUN_AZ = math.radians(14), math.radians(205)  # low sun from the south-west
+SUN_ELEV, SUN_AZ = math.radians(28), math.radians(205)  # late-afternoon sun from the south-west: roof shadow covers about half the pitch
 sun.rotation_euler = (math.pi / 2 - SUN_ELEV, 0, SUN_AZ + math.pi / 2)
 PREVIEW.objects.link(sun)
 if scn.world is None or scn.world.name != "WRLD_GoldenHour":
