@@ -1,4 +1,4 @@
-# Stadia developer guide
+# Zen developer guide
 
 Everything behind the scenes: how the stadiums are made, how the seat views are rendered, and how booking works. For the overview, see the [README](../README.md).
 
@@ -16,7 +16,6 @@ Everything behind the scenes: how the stadiums are made, how the seat views are 
 | `web/public/art/` | Stadium cut-outs (rendered in Cycles) used on the home page and tickets |
 | `web/` | Next.js 16 app: React Three Fiber, Tailwind, Framer Motion, Zustand |
 | `web/supabase/` | Database migrations and seed data |
-| `.claude/skills/` | 94 Blender skills (MIT, from arjun988/blender-skills) |
 
 ## Run the app
 
