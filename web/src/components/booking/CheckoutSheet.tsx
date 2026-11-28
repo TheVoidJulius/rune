@@ -2,7 +2,6 @@
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { QRCodeSVG } from "qrcode.react";
 import { useBooking } from "@/lib/store";
 import { seatInfo, CATEGORY_COLOR } from "@/lib/venue";
 import { HOLD_MINUTES, newId, priceBreakdown, saveOrder, seatLabel, type Order } from "@/lib/booking";
@@ -10,6 +9,7 @@ import { formatEventDate, inr } from "@/lib/events";
 import { confirmOrder, holdSeats, loadSeats, releaseSeats, remoteEnabled, startPayment, type PaymentProof } from "@/lib/remote";
 import { payWithRazorpay } from "@/lib/razorpay";
 import Money from "@/components/Money";
+import OrderTicket from "@/components/ticket/OrderTicket";
 
 type Step = "holding" | "details" | "starting" | "paying" | "confirming" | "done";
 
@@ -281,9 +281,9 @@ export default function CheckoutSheet() {
                   <p className="text-sm text-dim">
                     Order <span className="tabular font-semibold text-flood">{order.id}</span> is confirmed. Show a ticket&apos;s code at the gate; each seat has its own. You&apos;ll find them in My tickets on this browser.
                   </p>
-                  <div className="mt-5 space-y-3">
+                  <div className="mt-6 space-y-8 [--notch:var(--color-stand)]">
                     {order.seats.map((s) => (
-                      <TicketCard key={s.id} order={order} seat={s} />
+                      <OrderTicket key={s.id} order={order} seat={s} />
                     ))}
                   </div>
                   <Link href="/tickets" className="btn-go mt-6 w-full">
@@ -348,55 +348,5 @@ function TestPayment({ amount, onResult }: { amount: number; onResult: (ok: bool
         </div>
       )}
     </motion.div>
-  );
-}
-
-/** Splits "North Stand, Block L5, Row H, Seat 27" (or the older "·" form) into parts. */
-function seatParts(label: string) {
-  const m = label.match(/^(.*?)\s*[·,]\s*Block (\S+)\s*[·,]\s*Row (\S+)\s*[·,]\s*Seat (\d+)/);
-  return m ? { stand: m[1], block: m[2], row: m[3], seat: m[4] } : null;
-}
-
-export function TicketCard({ order, seat }: { order: Order; seat: Order["seats"][number] }) {
-  const d = formatEventDate(order.eventDate);
-  const parts = seatParts(seat.label);
-  return (
-    <article aria-label={`Ticket for ${seat.label}`} className="relative flex overflow-hidden rounded-[14px] bg-flood text-night">
-      <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: CATEGORY_COLOR[seat.category] }} aria-hidden />
-      <div className="min-w-0 flex-1 py-4 pl-5 pr-4">
-        <p className="signage truncate text-xl font-bold">{order.eventTitle}</p>
-        <p className="mt-0.5 text-xs text-night/65">
-          {d.weekday} {Number(d.day)} {d.monthLong}, {d.time}
-        </p>
-        {parts ? (
-          <>
-            <dl className="mt-3 flex gap-5">
-              {[
-                ["Block", parts.block],
-                ["Row", parts.row],
-                ["Seat", parts.seat],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dt className="text-[11px] text-night/55">{k}</dt>
-                  <dd className="signage text-4xl font-extrabold">{v}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className="mt-1 text-xs text-night/65">
-              {parts.stand}, {seat.category}
-            </p>
-          </>
-        ) : (
-          <p className="mt-3 text-sm font-semibold">{seat.label}</p>
-        )}
-      </div>
-      {/* perforation: notches cut into the stub edge */}
-      <div className="relative grid place-items-center border-l-2 border-dashed border-night/20 px-3.5">
-        {/* notches take the colour of whatever the ticket sits on (--notch) */}
-        <span className="absolute -left-[9px] -top-2 h-4 w-4 rounded-full bg-[var(--notch,#131c36)]" aria-hidden />
-        <span className="absolute -bottom-2 -left-[9px] h-4 w-4 rounded-full bg-[var(--notch,#131c36)]" aria-hidden />
-        <QRCodeSVG value={`${order.id}|${seat.id}`} size={88} bgColor="#edeff5" fgColor="#0a1022" />
-      </div>
-    </article>
   );
 }

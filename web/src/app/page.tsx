@@ -1,4 +1,5 @@
 import EventBrowser from "@/components/home/EventBrowser";
+import FixtureHero from "@/components/home/FixtureHero";
 import SeatViewHero, { type HeroSeat } from "@/components/home/SeatViewHero";
 import SiteNav from "@/components/home/SiteNav";
 import { EVENTS } from "@/lib/events";
@@ -13,16 +14,19 @@ const PICKS = [
 ] as const;
 
 export default function Home() {
-  const next = EVENTS.find((e) => !e.comingSoon)!;
+  const next = EVENTS.filter((e) => !e.comingSoon).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const riverside = EVENTS.find((e) => e.venueId === "riverside-oval")!;
   const index = views as Record<string, { row: string; seat: number }>;
-  const seats: HeroSeat[] = PICKS.map((p) => ({ ...p, row: index[p.block].row, seat: index[p.block].seat, price: next.prices[p.category] }));
+  const seats: HeroSeat[] = PICKS.map((p) => ({ ...p, row: index[p.block].row, seat: index[p.block].seat, price: riverside.prices[p.category] }));
 
   return (
     <>
-      <SiteNav overlay />
-      <SeatViewHero seats={seats} />
+      <SiteNav />
       <main className="flex-1">
+        <FixtureHero e={next} />
         <EventBrowser />
+        <SeatViewHero seats={seats} />
+        <div className="h-28 md:h-20" />
       </main>
     </>
   );

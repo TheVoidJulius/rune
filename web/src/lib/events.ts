@@ -14,6 +14,10 @@ export interface EventItem {
   prices: Record<Category, number>;
   demand: number; // share of seats already sold, 0..1
   gradient: [string, string];
+  /** solid block colour for this fixture's card and ticket art */
+  block: string;
+  /** the matchup set big, two lines: e.g. ["Comets", "vs Hawks"] */
+  headline: [string, string];
   comingSoon?: boolean;
 }
 
@@ -31,6 +35,8 @@ export const EVENTS: EventItem[] = [
     prices: { VIP: 13500, Premium: 4500, Gold: 2500, Silver: 1200, Bronze: 650 },
     demand: 0.58,
     gradient: ["#1e3a8a", "#0ea5e9"],
+    block: "#ffd23f",
+    headline: ["Comets", "vs Hawks"],
   },
   {
     id: "test-day-1",
@@ -44,6 +50,8 @@ export const EVENTS: EventItem[] = [
     prices: { VIP: 6600, Premium: 2200, Gold: 1400, Silver: 800, Bronze: 400 },
     demand: 0.31,
     gradient: ["#064e3b", "#22c55e"],
+    block: "#8ee07a",
+    headline: ["Second Test", "Day one"],
   },
   {
     id: "neon-skyline-live",
@@ -57,6 +65,8 @@ export const EVENTS: EventItem[] = [
     prices: { VIP: 23997, Premium: 7999, Gold: 4999, Silver: 2999, Bronze: 1499 },
     demand: 0.72,
     gradient: ["#701a75", "#f43f5e"],
+    block: "#ff86c8",
+    headline: ["Neon", "Skyline"],
   },
   {
     id: "finals-night",
@@ -70,6 +80,8 @@ export const EVENTS: EventItem[] = [
     prices: { VIP: 25500, Premium: 8500, Gold: 4500, Silver: 2200, Bronze: 1100 },
     demand: 0.84,
     gradient: ["#7c2d12", "#f59e0b"],
+    block: "#ff5a36",
+    headline: ["League", "Final"],
   },
   {
     id: "derby-day",
@@ -83,6 +95,8 @@ export const EVENTS: EventItem[] = [
     prices: { VIP: 10500, Premium: 3500, Gold: 2000, Silver: 1000, Bronze: 500 },
     demand: 0.4,
     gradient: ["#312e81", "#6366f1"],
+    block: "#6ec8ff",
+    headline: ["City", "Derby"],
   },
   {
     id: "harbour-cup-semi",
@@ -96,6 +110,8 @@ export const EVENTS: EventItem[] = [
     prices: { VIP: 11250, Premium: 3200, Gold: 1800, Silver: 900, Bronze: 450 },
     demand: 0.52,
     gradient: ["#7c2d12", "#ef4444"],
+    block: "#b79cff",
+    headline: ["Harbour Cup", "Semi-final"],
   },
 ];
 
@@ -123,4 +139,9 @@ export function formatEventDate(iso: string) {
 export function lightingFor(e: EventItem): "day" | "night" {
   const hour = Number(new Date(e.date).toLocaleString("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }));
   return hour < 18 ? "day" : "night";
+}
+
+/** Stadium cut-out rendered in Blender, used as the fixture's art. */
+export function artFor(e: EventItem) {
+  return `/art/${e.venueId}.webp`;
 }

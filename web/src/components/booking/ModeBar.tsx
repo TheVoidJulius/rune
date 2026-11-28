@@ -47,7 +47,7 @@ export default function ModeBar() {
               : "Drag to look around.";
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4 max-md:bottom-auto max-md:top-[8.75rem] max-md:justify-start">
+    <div className={`pointer-events-none absolute inset-x-0 z-20 flex justify-center px-4 max-md:top-[8.75rem] max-md:justify-start ${mode === "closeup" ? "max-md:hidden md:top-24" : "bottom-4 max-md:bottom-auto"}`}>
       <AnimatePresence mode="wait">
         <motion.nav
           key={`${mode}-${focusStand}-${focusSection}-${seat}-${pano ? 1 : 0}`}
@@ -56,7 +56,7 @@ export default function ModeBar() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
           transition={{ duration: 0.2 }}
-          className={`panel pointer-events-auto flex max-w-full items-center gap-3 py-2 pl-2 pr-4 ${mode === "closeup" ? "md:mb-[13.5rem]" : ""}`}
+          className={`panel pointer-events-auto flex max-w-full items-center gap-3 py-2 pl-2 pr-4`}
         >
           {mode !== "overview" && (
             <button onClick={back} aria-label="Back one level" className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-dim transition-colors hover:bg-stand-2 hover:text-flood">

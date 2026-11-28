@@ -1,21 +1,38 @@
 @import "tailwindcss";
 
-/* Colours come from the night-match renders: twilight sky, the stands,
-   floodlight white, and scoreboard amber for the one thing to do next. */
+/* Stadia: cobalt matchday tickets.
+   Cobalt is the ground everything sits on, lime is the one thing to press,
+   white paper is the ticket, and every fixture brings its own block colour. */
 @theme inline {
   --font-sans: var(--font-text);
 }
 
 @theme {
-  --color-night: #0a1022;
-  --color-stand: #131c36;
-  --color-stand-2: #1a2545;
-  --color-line: #26314f;
-  --color-flood: #edeff5;
-  --color-dim: #8d97b3;
-  --color-score: #ffc53d;
-  --color-score-ink: #1c1400;
+  /* page and overlays */
+  --color-night: #0b1650;
+  --color-stand: #13216b;
+  --color-stand-2: #1c2d86;
+  --color-line: #2c3d9c;
+  --color-flood: #f7f8fc;
+  --color-dim: #aab5e8;
+  /* the one action colour */
+  --color-score: #d7f75b;
+  --color-score-ink: #13200a;
   --color-alert: #ff6b5e;
+  /* ticket screens */
+  --color-cobalt: #1f48ff;
+  --color-cobalt-2: #3a63ff;
+  --color-paper: #f7f8fc;
+  --color-ink: #0b1650;
+  --color-ink-dim: #6a74a6;
+  /* fixture blocks */
+  --color-block-sun: #ffd23f;
+  --color-block-tomato: #ff5a36;
+  --color-block-pink: #ff86c8;
+  --color-block-sky: #6ec8ff;
+  --color-block-mint: #8ee07a;
+
+  --radius-card: 28px;
 }
 
 :root {
@@ -26,15 +43,17 @@ body {
   background: var(--color-night);
   color: var(--color-flood);
   font-family: var(--font-text), system-ui, sans-serif;
-  font-feature-settings: "tnum" 0;
 }
 
-/* Signage type: condensed, tight, set solid. */
+/* Display: ultra-condensed caps, set solid, used big. Anton has one weight;
+   never let the browser fake a bolder one. */
 .signage {
-  font-family: var(--font-signage), "Arial Narrow", sans-serif;
-  font-variation-settings: "opsz" 72;
-  letter-spacing: -0.01em;
-  line-height: 0.9;
+  font-family: var(--font-display), "Arial Narrow", sans-serif;
+  font-weight: 400 !important;
+  font-synthesis: none;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  line-height: 0.88;
 }
 
 .tabular {
@@ -42,57 +61,81 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-score);
+  outline: 3px solid var(--color-score);
   outline-offset: 2px;
 }
 
 @layer components {
-  /* Solid surfaces over the 3D view: they read like signboards, not frosted glass. */
+  /* Overlay panels on the 3D view: solid cobalt night, generously rounded. */
   .panel {
-    background: color-mix(in oklab, var(--color-stand) 94%, transparent);
+    background: color-mix(in oklab, var(--color-stand) 96%, transparent);
     border: 1px solid var(--color-line);
-    border-radius: 14px;
-    box-shadow: 0 18px 50px -20px rgb(0 0 0 / 0.7);
+    border-radius: 22px;
+    box-shadow: 0 24px 60px -24px rgb(3 8 40 / 0.8);
   }
   .btn-go {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 10px;
+    border-radius: 999px;
     background: var(--color-score);
     color: var(--color-score-ink);
-    padding: 0.75rem 1.1rem;
+    padding: 0.8rem 1.35rem;
     font-size: 0.9375rem;
     font-weight: 700;
     transition: background-color 0.15s ease, transform 0.1s ease;
   }
   .btn-go:hover {
-    background: #ffd466;
+    background: #e4ff7a;
   }
   .btn-go:active {
-    transform: translateY(1px);
+    transform: scale(0.98);
   }
   .btn-quiet {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 10px;
+    border-radius: 999px;
     border: 1px solid var(--color-line);
-    padding: 0.55rem 0.9rem;
+    padding: 0.6rem 1rem;
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--color-flood);
     transition: background-color 0.15s ease, border-color 0.15s ease;
   }
   .btn-quiet:hover {
     background: var(--color-stand-2);
-    border-color: #36446b;
+    border-color: #4256c0;
+  }
+  /* Pill chips, as in a category row */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    padding: 0.45rem 0.95rem 0.45rem 0.45rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    background: var(--color-stand);
+    color: var(--color-flood);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .chip[aria-selected="true"],
+  .chip[aria-pressed="true"] {
+    background: var(--color-flood);
+    color: var(--color-ink);
   }
   .scroll-thin {
     scrollbar-width: thin;
     scrollbar-color: var(--color-line) transparent;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -112,5 +155,17 @@ body {
   }
   to {
     transform: translateX(300%);
+  }
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateX(6px);
+    opacity: 1;
   }
 }

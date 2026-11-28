@@ -103,7 +103,8 @@ export function saveOrder(o: Order) {
 
 export function seatLabel(v: Venue, i: number) {
   const s = seatInfo(v, i);
-  return `${s.section.stand}, Block ${s.section.block}, Row ${s.row}, Seat ${s.number}`;
+  const block = s.section.kind === "skybox" ? s.section.block : `Block ${s.section.block}`; // "Skybox 6" already names itself
+  return `${s.section.stand}, ${block}, Row ${s.row}, Seat ${s.number}`;
 }
 
 export function priceBreakdown(prices: number[]) {

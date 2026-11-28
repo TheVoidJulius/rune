@@ -23,69 +23,59 @@ export default function SeatViewHero({ seats }: { seats: HeroSeat[] }) {
   const s = seats[active];
 
   return (
-    <section aria-label="View from a seat" className="relative h-[86svh] min-h-[560px] w-full overflow-hidden bg-night">
-      <AnimatePresence initial={false}>
-        <motion.div
-          key={s.block}
-          className="absolute inset-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reduce ? 0 : 0.9, ease: "easeOut" }}
-        >
-          <Panorama src={`/views/${s.block}.jpg`} drift={!reduce} />
-        </motion.div>
-      </AnimatePresence>
+    <section aria-labelledby="view-title" className="mx-auto w-full max-w-[1240px] px-3 md:px-8">
+      <div className="relative isolate h-[78svh] min-h-[540px] overflow-hidden rounded-[36px] bg-stand md:rounded-[44px]">
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={s.block}
+            className="absolute inset-0"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduce ? 0 : 0.9, ease: "easeOut" }}
+          >
+            <Panorama src={`/views/${s.block}.jpg`} drift={!reduce} />
+          </motion.div>
+        </AnimatePresence>
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-night/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-night via-night/60 to-transparent" />
 
-      {/* legibility: the sky at the top and the seats at the bottom fall away into night */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-night/80 to-transparent" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-night via-night/55 to-transparent" />
-
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-[1240px] flex-col gap-8 px-5 pb-10 md:flex-row md:items-end md:justify-between md:px-8 md:pb-14">
-        <div className="max-w-2xl">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.h1
-              key={s.block}
-              className="signage text-[clamp(4rem,12vw,8.75rem)] font-extrabold [text-shadow:0_4px_40px_rgb(10_16_34/0.55)] md:whitespace-nowrap"
-              initial={{ opacity: 0, y: reduce ? 0 : 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: reduce ? 0 : -10 }}
-              transition={{ duration: 0.35, ease: "easeOut" }}
-            >
-              Row {s.row}, Seat {s.seat}
-            </motion.h1>
-          </AnimatePresence>
-          <p className="mt-4 max-w-md text-[1.0625rem] leading-relaxed text-flood/90 [text-shadow:0_1px_16px_rgb(10_16_34/0.9)]">
-            The view from that seat, rendered from our 3D model of Riverside Oval. Pick any seat and you&apos;ll see its view before you pay.
-          </p>
-          <p className="mt-2 text-sm text-dim">Drag the picture to look around.</p>
+        <div className="pointer-events-none absolute inset-x-0 top-0 p-6 md:p-10">
+          <h2 id="view-title" className="signage text-[clamp(3rem,7vw,6rem)] [text-shadow:0_4px_30px_rgb(11_22_80/0.6)]">
+            See it before
+            <br />
+            you buy it
+          </h2>
         </div>
 
-        <fieldset className="pointer-events-auto w-full shrink-0 md:w-[340px]">
-          <legend className="mb-2 text-sm text-dim">Try another seat</legend>
-          <div className="grid grid-cols-2 gap-1.5">
-            {seats.map((h, i) => {
-              const on = i === active;
-              return (
-                <button
-                  key={h.block}
-                  onClick={() => setActive(i)}
-                  aria-pressed={on}
-                  className={`rounded-[10px] border px-3 py-2.5 text-left transition-colors ${on ? "border-flood/70 bg-flood/10" : "border-line bg-night/60 hover:border-[#36446b]"}`}
-                >
-                  <span className="flex items-center gap-2 text-sm font-semibold">
-                    <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLOR[h.category] }} aria-hidden />
-                    {h.category}
-                    <span className="tabular ml-auto font-normal text-dim">{inr(h.price)}</span>
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-dim">
-                    {h.stand}, block {h.label}
-                  </span>
-                </button>
-              );
-            })}
+        <div className="absolute inset-x-0 bottom-0 flex flex-col gap-5 p-6 md:flex-row md:items-end md:justify-between md:p-10">
+          <div className="pointer-events-none max-w-md">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={s.block}
+                className="signage text-[clamp(2.6rem,6vw,4.5rem)] text-score"
+                initial={{ opacity: 0, y: reduce ? 0 : 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: reduce ? 0 : -8 }}
+                transition={{ duration: 0.3 }}
+              >
+                Row {s.row}, Seat {s.seat}
+              </motion.p>
+            </AnimatePresence>
+            <p className="mt-2 text-[1.02rem] leading-relaxed text-flood/90">
+              This is the real view from {s.stand}, block {s.label}, rendered from our 3D model. Every block has one. Drag to look around.
+            </p>
           </div>
-        </fieldset>
+          <div className="flex flex-wrap gap-2 md:max-w-[420px] md:justify-end" role="group" aria-label="Try another seat">
+            {seats.map((h, i) => (
+              <button key={h.block} onClick={() => setActive(i)} aria-pressed={i === active} className="chip">
+                <span className="h-8 w-8 rounded-full" style={{ background: CATEGORY_COLOR[h.category] }} aria-hidden />
+                {h.category}
+                <span className="tabular font-medium opacity-70">{inr(h.price)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
