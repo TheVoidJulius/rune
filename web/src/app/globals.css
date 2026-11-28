@@ -1,47 +1,116 @@
 @import "tailwindcss";
 
+/* Colours come from the night-match renders: twilight sky, the stands,
+   floodlight white, and scoreboard amber for the one thing to do next. */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-text);
+}
+
+@theme {
+  --color-night: #0a1022;
+  --color-stand: #131c36;
+  --color-stand-2: #1a2545;
+  --color-line: #26314f;
+  --color-flood: #edeff5;
+  --color-dim: #8d97b3;
+  --color-score: #ffc53d;
+  --color-score-ink: #1c1400;
+  --color-alert: #ff6b5e;
 }
 
 :root {
   color-scheme: dark;
-  --accent: #ff2e63;
 }
 
 body {
-  background: #060a13;
-  color: #f4f6fb;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: var(--color-night);
+  color: var(--color-flood);
+  font-family: var(--font-text), system-ui, sans-serif;
+  font-feature-settings: "tnum" 0;
+}
+
+/* Signage type: condensed, tight, set solid. */
+.signage {
+  font-family: var(--font-signage), "Arial Narrow", sans-serif;
+  font-variation-settings: "opsz" 72;
+  letter-spacing: -0.01em;
+  line-height: 0.9;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-score);
+  outline-offset: 2px;
 }
 
 @layer components {
-  .glass {
-    background: rgba(13, 19, 32, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(16px) saturate(140%);
-    -webkit-backdrop-filter: blur(16px) saturate(140%);
-    box-shadow: 0 10px 40px -12px rgba(0, 0, 0, 0.6);
+  /* Solid surfaces over the 3D view: they read like signboards, not frosted glass. */
+  .panel {
+    background: color-mix(in oklab, var(--color-stand) 94%, transparent);
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+    box-shadow: 0 18px 50px -20px rgb(0 0 0 / 0.7);
   }
-  .btn-primary {
-    border-radius: 0.875rem;
-    background: var(--accent);
-    padding: 0.7rem 1rem;
+  .btn-go {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 10px;
+    background: var(--color-score);
+    color: var(--color-score-ink);
+    padding: 0.75rem 1.1rem;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+  .btn-go:hover {
+    background: #ffd466;
+  }
+  .btn-go:active {
+    transform: translateY(1px);
+  }
+  .btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 10px;
+    border: 1px solid var(--color-line);
+    padding: 0.55rem 0.9rem;
     font-size: 0.875rem;
-    font-weight: 600;
-    color: white;
-    box-shadow: 0 8px 24px -8px rgba(255, 46, 99, 0.65);
-    transition: transform 0.15s ease, filter 0.15s ease;
+    font-weight: 500;
+    color: var(--color-flood);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
-  .btn-primary:hover {
-    filter: brightness(1.08);
-  }
-  .btn-primary:active {
-    transform: scale(0.98);
+  .btn-quiet:hover {
+    background: var(--color-stand-2);
+    border-color: #36446b;
   }
   .scroll-thin {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    scrollbar-color: var(--color-line) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes gate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
   }
 }

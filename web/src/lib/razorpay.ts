@@ -62,7 +62,7 @@ export async function payWithRazorpay(opts: {
       name: "Stadia",
       description: opts.description,
       prefill: opts.prefill,
-      theme: { color: "#ff2e63" },
+      theme: { color: "#ffc53d" },
       handler: (r: RazorpayResponse) =>
         resolve({
           paid: true,

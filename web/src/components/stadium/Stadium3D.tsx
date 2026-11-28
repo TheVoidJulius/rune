@@ -230,7 +230,8 @@ function chairGeometry() {
 
 const C_SOLD = new THREE.Color("#1c2029");
 const C_HELD = new THREE.Color("#4a4650");
-const C_SELECTED = new THREE.Color("#ff2e63");
+// your seats glow floodlight white: no price category uses it
+const C_SELECTED = new THREE.Color(1.6, 1.6, 1.7);
 const C_WHITE = new THREE.Color("#ffffff");
 // moulded-plastic versions of the UI category colours: a little deeper and less saturated
 const CAT_COLORS = CATEGORIES.map((c) => {
@@ -312,7 +313,7 @@ function Seats() {
         c.copy(CAT_COLORS[catIdx[si]]);
         if (filterIdx >= 0 && catIdx[si] !== filterIdx) c.lerp(C_SOLD, 0.8);
         if (mode === "overview" && si === hoverSection) c.lerp(C_WHITE, 0.55);
-        if (mode !== "overview" && i === hoverSeat) c.copy(C_WHITE);
+        if (mode !== "overview" && i === hoverSeat) c.lerp(C_WHITE, 0.5);
       }
       if (mode === "section" && si !== focusSection && !sel[i]) c.multiplyScalar(0.55);
       arr[i * 3] = c.r;
@@ -455,7 +456,7 @@ function SelectedPins() {
   const mode = useBooking((s) => s.mode);
   const ref = useRef<THREE.InstancedMesh>(null);
   const geometry = useMemo(() => new THREE.ConeGeometry(0.28, 0.6, 16).rotateX(Math.PI), []);
-  const material = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.35, 0.7), toneMapped: false }), []);
+  const material = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.55, 0.25), toneMapped: false }), []);
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useFrame(({ clock }) => {

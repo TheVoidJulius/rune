@@ -13,17 +13,17 @@ export default function ModeBar() {
   const pano = useBooking((s) => s.pano);
 
   let title = "Pick a block to zoom in";
-  let hint = "Drag to rotate · scroll to zoom";
+  let hint = "Drag to turn the stadium, scroll to zoom.";
   if (mode === "section" && focusSection >= 0) {
     const s = venue.sections[focusSection];
-    title = `${s.stand} · Block ${s.block}`;
-    hint = "Click seats to select · drag to look around";
+    title = `Block ${s.block}, ${s.stand}`;
+    hint = "Tap a seat to add it. Drag to look around.";
   } else if (mode === "seat" && viewSeat >= 0) {
     const i = seatInfo(venue, viewSeat);
     title = `View from Row ${i.row}, Seat ${i.number}`;
     hint = pano
-      ? `Photoreal render from the middle of Block ${i.section.block} (Row ${pano.row}) · drag to look around`
-      : "Drag to look around";
+      ? `Rendered from the middle of block ${i.section.block}, row ${pano.row}. Drag to look around.`
+      : "Drag to look around.";
   }
 
   return (
@@ -35,19 +35,19 @@ export default function ModeBar() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
           transition={{ duration: 0.2 }}
-          className="glass pointer-events-auto flex items-center gap-3 rounded-2xl py-2 pl-4 pr-2"
+          className="panel pointer-events-auto flex max-w-full items-center gap-3 py-2 pl-4 pr-2"
         >
           <div>
-            <div className="text-sm font-semibold">{title}</div>
-            <div className="text-[11px] text-white/50">{hint}</div>
+            <div className="signage text-xl font-bold">{title}</div>
+            <div className="text-xs text-dim">{hint}</div>
           </div>
           {mode === "seat" && (
-            <button onClick={() => focus(focusSection)} className="rounded-xl bg-white/10 px-3 py-2 text-sm transition hover:bg-white/15">
+            <button onClick={() => focus(focusSection)} className="btn-quiet whitespace-nowrap">
               Back to block
             </button>
           )}
           {mode !== "overview" && (
-            <button onClick={overview} className="rounded-xl bg-white/10 px-3 py-2 text-sm transition hover:bg-white/15">
+            <button onClick={overview} className="btn-quiet whitespace-nowrap">
               Whole stadium
             </button>
           )}

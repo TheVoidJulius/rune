@@ -103,7 +103,7 @@ export function saveOrder(o: Order) {
 
 export function seatLabel(v: Venue, i: number) {
   const s = seatInfo(v, i);
-  return `${s.section.stand} · Block ${s.section.block} · Row ${s.row} · Seat ${s.number}`;
+  return `${s.section.stand}, Block ${s.section.block}, Row ${s.row}, Seat ${s.number}`;
 }
 
 export function priceBreakdown(prices: number[]) {

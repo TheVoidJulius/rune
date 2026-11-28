@@ -4,6 +4,7 @@ import { useBooking } from "@/lib/store";
 import { CATEGORIES, CATEGORY_COLOR } from "@/lib/venue";
 import { AVAILABLE } from "@/lib/booking";
 import { inr } from "@/lib/events";
+import Money from "@/components/Money";
 
 export default function StandPicker({ onPick }: { onPick: () => void }) {
   const venue = useBooking((s) => s.venue)!;
@@ -44,69 +45,79 @@ export default function StandPicker({ onPick }: { onPick: () => void }) {
   }, [venue]);
 
   return (
-    <aside className="glass flex h-full w-[300px] flex-col overflow-hidden rounded-2xl">
-      <div className="border-b border-white/5 p-4">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-white/45">Price categories</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+    <aside className="panel flex h-full w-[320px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden">
+      <div className="border-b border-line px-4 pb-3 pt-4">
+        <h2 className="signage text-2xl font-bold">Prices</h2>
+        <p className="mt-1 text-xs text-dim">Pick one to see only those seats.</p>
+        <ul className="mt-3 space-y-1">
           {byCategory.map(({ c, total, left }) => {
             const active = filter === c;
             return (
-              <button
-                key={c}
-                onClick={() => setFilter(c)}
-                className={`rounded-xl border p-2.5 text-left transition ${active ? "border-white/40 bg-white/10" : "border-white/5 bg-white/[0.03] hover:bg-white/[0.07]"}`}
-              >
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORY_COLOR[c] }} />
-                  {c}
-                </div>
-                <div className="mt-1 text-sm font-semibold">{inr(event.prices[c])}</div>
-                <Bar value={left / total} color={CATEGORY_COLOR[c]} />
-                <div className="mt-1 text-[11px] text-white/45">{left.toLocaleString("en-IN")} left</div>
-              </button>
+              <li key={c}>
+                <button
+                  onClick={() => setFilter(c)}
+                  aria-pressed={active}
+                  className={`w-full rounded-[10px] border px-3 py-2 text-left transition-colors ${active ? "border-dim/60 bg-stand-2" : "border-transparent hover:bg-stand-2"}`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: CATEGORY_COLOR[c] }} aria-hidden />
+                    <span className="text-sm font-semibold">{c}</span>
+                    <span className="signage ml-auto text-xl font-bold">
+                      <Money value={event.prices[c]} />
+                    </span>
+                  </span>
+                  <span className="mt-1.5 flex items-center gap-2.5">
+                    <Bar value={left / total} color={CATEGORY_COLOR[c]} />
+                    <span className="tabular w-20 shrink-0 text-right text-[11px] text-dim">{left.toLocaleString("en-IN")} left</span>
+                  </span>
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
 
-      <div className="scroll-thin flex-1 overflow-y-auto p-4 pt-3">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-white/45">Blocks</h2>
-        {stands.map(([stand, idxs]) => (
-          <div key={stand} className="mt-3">
-            <div className="mb-1.5 text-sm font-medium text-white/80">{stand}</div>
-            <div className="space-y-1">
-              {idxs
-                .filter((i) => !filter || venue.sections[i].category === filter)
-                .map((i) => {
+      <div className="scroll-thin flex-1 overflow-y-auto px-4 pb-4 pt-3">
+        <h2 className="signage text-2xl font-bold">Blocks</h2>
+        {stands.map(([stand, idxs]) => {
+          const shown = idxs.filter((i) => !filter || venue.sections[i].category === filter);
+          if (!shown.length) return null;
+          return (
+            <div key={stand} className="mt-4">
+              <h3 className="mb-1 text-xs text-dim">{stand}</h3>
+              <ul>
+                {shown.map((i) => {
                   const s = venue.sections[i];
                   const share = free[i] / s.count;
                   return (
-                    <button
-                      key={s.id}
-                      onClick={() => {
-                        focus(i);
-                        onPick();
-                      }}
-                      onMouseEnter={() => useBooking.getState().mode === "overview" && setHover(-1, i, -9999, -9999)}
-                      onMouseLeave={() => setHover(-1, -1, 0, 0)}
-                      className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition ${focusSection === i ? "bg-white/10" : "hover:bg-white/5"}`}
-                    >
-                      <span className="h-6 w-1 rounded-full" style={{ background: CATEGORY_COLOR[s.category] }} />
-                      <span className="flex-1">
-                        <span className="block text-sm">
-                          Block {s.block} <span className="text-white/40">· {s.tier}</span>
+                    <li key={s.id}>
+                      <button
+                        onClick={() => {
+                          focus(i);
+                          onPick();
+                        }}
+                        onMouseEnter={() => useBooking.getState().mode === "overview" && setHover(-1, i, -9999, -9999)}
+                        onMouseLeave={() => setHover(-1, -1, 0, 0)}
+                        aria-current={focusSection === i}
+                        className={`flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left transition-colors ${focusSection === i ? "bg-stand-2" : "hover:bg-stand-2"}`}
+                      >
+                        <span className="h-8 w-[3px] rounded-full" style={{ background: CATEGORY_COLOR[s.category] }} aria-hidden />
+                        <span className="signage w-12 text-2xl font-bold">{s.block}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-xs text-dim">{s.tier}</span>
+                          <span className={`block text-sm ${free[i] === 0 ? "text-dim" : share < 0.15 ? "text-alert" : ""}`}>
+                            {free[i] === 0 ? "Sold out" : share < 0.15 ? `Only ${free[i]} left` : `${free[i].toLocaleString("en-IN")} free`}
+                          </span>
                         </span>
-                        <span className="block text-[11px] text-white/45">
-                          {free[i] === 0 ? "Sold out" : share < 0.15 ? `Only ${free[i]} left` : `${free[i]} seats`} · {inr(event.prices[s.category])}
-                        </span>
-                      </span>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-white/30"><path d="M9 18l6-6-6-6" /></svg>
-                    </button>
+                        <span className="tabular text-sm text-dim">{inr(event.prices[s.category])}</span>
+                      </button>
+                    </li>
                   );
                 })}
+              </ul>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </aside>
   );
@@ -114,7 +125,7 @@ export default function StandPicker({ onPick }: { onPick: () => void }) {
 
 function Bar({ value, color }: { value: number; color: string }) {
   return (
-    <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
+    <div className="h-1 flex-1 overflow-hidden rounded-full bg-line">
       <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.max(2, value * 100)}%`, background: color }} />
     </div>
   );

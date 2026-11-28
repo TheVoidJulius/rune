@@ -1,116 +1,126 @@
 "use client";
+// Fixtures as a matchday list: the date you plan around, the matchup, when
+// and where, how full it is, and the price to get in.
 import Link from "next/link";
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { EVENTS, formatEventDate, inr, type EventKind } from "@/lib/events";
 
 const FILTERS: { key: EventKind | "all"; label: string }[] = [
-  { key: "all", label: "All events" },
+  { key: "all", label: "Everything" },
   { key: "cricket", label: "Cricket" },
-  { key: "football", label: "Football" },
   { key: "concert", label: "Concerts" },
+  { key: "football", label: "Football" },
 ];
-
-const KIND_ICON: Record<EventKind, string> = { cricket: "🏏", football: "⚽", concert: "🎤" };
 
 export default function EventBrowser() {
   const [filter, setFilter] = useState<EventKind | "all">("all");
   const [q, setQ] = useState("");
+  const query = q.trim().toLowerCase();
   const list = EVENTS.filter(
-    (e) => (filter === "all" || e.kind === filter) && (q === "" || `${e.title} ${e.venue} ${e.city}`.toLowerCase().includes(q.toLowerCase())),
+    (e) => (filter === "all" || e.kind === filter) && (!query || `${e.title} ${e.subtitle} ${e.venue} ${e.city}`.toLowerCase().includes(query)),
   );
 
   return (
-    <>
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex gap-1.5 overflow-x-auto">
-          {FILTERS.map((f) => (
-            <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
-              className={`relative whitespace-nowrap rounded-full px-4 py-2 text-sm transition ${filter === f.key ? "text-black" : "text-white/70 hover:text-white"}`}
-            >
-              {filter === f.key && <motion.span layoutId="filter-pill" className="absolute inset-0 rounded-full bg-white" transition={{ type: "spring", damping: 30, stiffness: 400 }} />}
-              <span className="relative">{f.label}</span>
-            </button>
-          ))}
+    <section id="fixtures" aria-labelledby="fixtures-title" className="mx-auto w-full max-w-[1240px] px-5 pb-28 pt-16 md:px-8 md:pt-24">
+      <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <h2 id="fixtures-title" className="signage text-6xl font-extrabold md:text-7xl">
+          Fixtures
+        </h2>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div role="tablist" aria-label="Kind of event" className="flex rounded-[10px] border border-line p-1">
+            {FILTERS.map((f) => (
+              <button
+                key={f.key}
+                role="tab"
+                aria-selected={filter === f.key}
+                onClick={() => setFilter(f.key)}
+                className={`flex-1 rounded-[7px] px-3.5 py-1.5 text-sm transition-colors ${filter === f.key ? "bg-flood text-night font-semibold" : "text-dim hover:text-flood"}`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <label className="relative block sm:w-64">
+            <span className="sr-only">Search fixtures</span>
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Team, artist or city"
+              className="w-full rounded-[10px] border border-line bg-transparent px-3.5 py-2.5 text-sm outline-none placeholder:text-dim/70 focus:border-dim"
+            />
+          </label>
         </div>
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search events, venues, cities"
-          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm outline-none placeholder:text-white/35 focus:border-white/25 md:w-72"
-        />
       </div>
 
-      <motion.div layout className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <AnimatePresence mode="popLayout">
-          {list.map((e, i) => {
-            const d = formatEventDate(e.date);
-            const from = Math.min(...Object.values(e.prices));
-            const card = (
-              <motion.article
-                layout
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.3, delay: i * 0.04 }}
-                className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition ${e.comingSoon ? "opacity-60" : "hover:-translate-y-1 hover:border-white/20"}`}
-              >
-                <div className="relative h-40 overflow-hidden" style={{ background: `linear-gradient(135deg, ${e.gradient[0]}, ${e.gradient[1]})` }}>
-                  <StadiumGlyph />
-                  <div className="absolute left-4 top-4 rounded-xl bg-black/30 px-3 py-1.5 text-center backdrop-blur">
-                    <div className="text-lg font-semibold leading-none">{d.day}</div>
-                    <div className="mt-0.5 text-[10px] font-semibold tracking-wider text-white/80">{d.month}</div>
-                  </div>
-                  <div className="absolute right-4 top-4 rounded-full bg-black/30 px-2.5 py-1 text-xs backdrop-blur">
-                    {KIND_ICON[e.kind]} {e.kind[0].toUpperCase() + e.kind.slice(1)}
-                  </div>
-                  {e.demand > 0.7 && !e.comingSoon && (
-                    <div className="absolute bottom-3 left-4 rounded-full bg-[#ff2e63] px-2.5 py-1 text-[11px] font-semibold">Selling fast</div>
-                  )}
+      <ol className="mt-10 border-t border-line">
+        {list.map((e) => {
+          const d = formatEventDate(e.date);
+          const from = Math.min(...Object.values(e.prices));
+          const sold = Math.round(e.demand * 100);
+          const body = (
+            <>
+              <div className="flex items-baseline gap-3 md:block">
+                <div className="signage tabular text-6xl font-bold md:text-7xl">{d.day}</div>
+                <div className="text-sm leading-snug text-dim md:mt-1">
+                  {d.monthLong}
+                  <span className="max-md:hidden">
+                    <br />
+                  </span>
+                  <span className="md:hidden">, </span>
+                  {d.weekdayLong}
                 </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <h3 className="text-lg font-semibold leading-snug">{e.title}</h3>
-                  <p className="mt-1 text-sm text-white/55">{e.subtitle}</p>
-                  <p className="mt-3 text-sm text-white/70">
-                    {d.weekday} · {d.time} · {e.venue}, {e.city}
-                  </p>
-                  <div className="mt-auto flex items-end justify-between pt-5">
-                    <div>
-                      <div className="text-[11px] uppercase tracking-wider text-white/40">From</div>
-                      <div className="text-lg font-semibold">{inr(from)}</div>
-                    </div>
-                    <span className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${e.comingSoon ? "bg-white/10 text-white/60" : "bg-white text-black group-hover:bg-[#ff2e63] group-hover:text-white"}`}>
-                      {e.comingSoon ? "Coming soon" : "Choose seats"}
-                    </span>
-                  </div>
-                </div>
-              </motion.article>
-            );
-            return e.comingSoon ? (
-              <div key={e.id}>{card}</div>
-            ) : (
-              <Link key={e.id} href={`/event/${e.id}`} className="block">
-                {card}
-              </Link>
-            );
-          })}
-        </AnimatePresence>
-      </motion.div>
-      {list.length === 0 && <p className="mt-10 text-center text-white/50">No events match that search.</p>}
-    </>
-  );
-}
+              </div>
 
-function StadiumGlyph() {
-  return (
-    <svg viewBox="0 0 200 100" className="absolute -bottom-6 left-1/2 w-[120%] -translate-x-1/2 opacity-30 transition duration-500 group-hover:scale-105 group-hover:opacity-45" fill="none" stroke="white">
-      <ellipse cx="100" cy="70" rx="95" ry="38" strokeWidth="1.5" />
-      <ellipse cx="100" cy="70" rx="78" ry="30" strokeWidth="1" />
-      <ellipse cx="100" cy="70" rx="60" ry="22" strokeWidth="1" />
-      <ellipse cx="100" cy="70" rx="42" ry="14" strokeWidth="1.5" fill="white" fillOpacity="0.15" />
-      <rect x="96" y="66" width="8" height="8" fill="white" fillOpacity="0.5" stroke="none" />
-    </svg>
+              <div className="min-w-0">
+                <h3 className="signage text-[2rem] font-bold leading-[0.95] md:text-[2.5rem]">{e.title}</h3>
+                <p className="mt-2 text-sm text-dim">{e.subtitle}</p>
+              </div>
+
+              <div className="text-sm leading-relaxed">
+                <div>{d.time}</div>
+                <div className="text-dim">
+                  {e.venue}, {e.city}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 md:flex-col md:items-end md:justify-center">
+                <div className="text-sm md:text-right">
+                  <div>
+                    Seats from <span className="tabular font-semibold">{inr(from)}</span>
+                  </div>
+                  {!e.comingSoon && <div className={sold >= 70 ? "text-alert" : "text-dim"}>{sold}% sold</div>}
+                </div>
+                {e.comingSoon ? (
+                  <span className="text-sm text-dim">On sale soon</span>
+                ) : (
+                  <span className="btn-go whitespace-nowrap">Choose seats</span>
+                )}
+              </div>
+            </>
+          );
+          const grid = "grid gap-4 py-7 md:grid-cols-[7.5rem_minmax(0,1fr)_12rem_11rem] md:items-center md:gap-8";
+          return (
+            <li key={e.id} className="border-b border-line">
+              {e.comingSoon ? (
+                <div className={`${grid} opacity-55`}>{body}</div>
+              ) : (
+                <Link href={`/event/${e.id}`} className={`${grid} -mx-4 rounded-[14px] px-4 transition-colors hover:bg-stand focus-visible:bg-stand`}>
+                  {body}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {list.length === 0 && (
+        <p className="mt-10 text-dim">
+          Nothing matches &ldquo;{q}&rdquo;. Try a team, an artist or a city, or{" "}
+          <button className="underline underline-offset-4 hover:text-flood" onClick={() => { setQ(""); setFilter("all"); }}>
+            show every fixture
+          </button>
+          .
+        </p>
+      )}
+    </section>
   );
 }

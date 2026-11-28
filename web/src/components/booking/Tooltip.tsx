@@ -24,15 +24,17 @@ export default function Tooltip() {
     for (let i = s.start; i < s.start + s.count; i++) if (statuses[i] === AVAILABLE) free++;
     body = (
       <>
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLOR[s.category] }} />
-          {s.stand} · Block {s.block}
+        <div className="signage text-xl font-bold">Block {s.block}</div>
+        <div className="text-xs text-dim">
+          {s.stand}, {s.tier.toLowerCase()}
         </div>
-        <div className="mt-0.5 text-xs text-white/60">
-          {s.tier} · {s.category} · {inr(event.prices[s.category])}
+        <div className="mt-1.5 flex items-center gap-2 text-sm">
+          <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLOR[s.category] }} aria-hidden />
+          {s.category}
+          <span className="tabular ml-auto">{inr(event.prices[s.category])}</span>
         </div>
-        <div className="mt-1 text-xs text-white/60">{free === 0 ? "Sold out" : `${free.toLocaleString("en-IN")} seats available`}</div>
-        <div className="mt-1.5 text-[11px] font-medium text-[#ff7a9a]">Click to zoom in</div>
+        <div className="mt-0.5 text-xs text-dim">{free === 0 ? "Sold out" : `${free.toLocaleString("en-IN")} seats free`}</div>
+        <div className="mt-2 text-xs font-semibold text-score">Click to zoom in</div>
       </>
     );
   } else if (mode === "section" && hoverSeat >= 0) {
@@ -41,18 +43,19 @@ export default function Tooltip() {
     const isSel = selected.includes(hoverSeat);
     body = (
       <>
-        <div className="text-sm font-semibold">
-          Row {info.row} · Seat {info.number}
+        <div className="signage text-xl font-bold">
+          Row {info.row}, Seat {info.number}
         </div>
-        <div className="mt-0.5 text-xs text-white/60">
-          {info.section.stand} · Block {info.section.block}
+        <div className="text-xs text-dim">
+          Block {info.section.block}, {info.section.stand}
         </div>
-        <div className="mt-1 flex items-center gap-2 text-xs">
-          <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLOR[info.section.category] }} />
-          {info.section.category} · {inr(event.prices[info.section.category])}
+        <div className="mt-1.5 flex items-center gap-2 text-sm">
+          <span className="h-2 w-2 rounded-full" style={{ background: CATEGORY_COLOR[info.section.category] }} aria-hidden />
+          {info.section.category}
+          <span className="tabular ml-auto">{inr(event.prices[info.section.category])}</span>
         </div>
-        <div className="mt-1.5 text-[11px] font-medium text-[#ff7a9a]">
-          {isSel ? "Click to remove" : st === AVAILABLE ? "Click to select" : st === HELD ? "On hold by another fan" : "Sold"}
+        <div className={`mt-2 text-xs font-semibold ${isSel || st === AVAILABLE ? "text-score" : "text-dim"}`}>
+          {isSel ? "Click to remove" : st === AVAILABLE ? "Click to add" : st === HELD ? "Another fan is checking out with it" : "Sold"}
         </div>
       </>
     );
@@ -61,7 +64,7 @@ export default function Tooltip() {
 
   const left = Math.min(pointer.x + 16, (typeof window !== "undefined" ? window.innerWidth : 9999) - 240);
   return (
-    <div className="glass pointer-events-none fixed z-30 w-[220px] rounded-xl px-3 py-2.5" style={{ left, top: pointer.y + 16 }}>
+    <div className="panel pointer-events-none fixed z-30 w-[230px] px-3.5 py-3" style={{ left, top: pointer.y + 16 }}>
       {body}
     </div>
   );
