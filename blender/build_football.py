@@ -687,11 +687,14 @@ scn.render.resolution_x, scn.render.resolution_y = 1600, 900
 scn.view_settings.view_transform = "AgX"
 
 # ---------------------------------------------------------------- export
+bpy.context.view_layer.update() if bpy.context.window else None
+_to_sun = sun.matrix_world.to_3x3() @ Vector((0, 0, 1))  # unit vector pointing at the sun
+SUN_DIR = [round(_to_sun.x, 4), round(_to_sun.z, 4), round(-_to_sun.y, 4)]  # three.js coords
 layout = dict(
     venue=VENUE,
     units="metres; pos in centimetres, yaw in milliradians; three.js Y-up coords",
     field=dict(kind="football", pitch=[105, 68], a=A0, b=B0),
-    sun=dict(elevation=round(math.degrees(SUN_ELEV), 1), azimuth=round(math.degrees(SUN_AZ), 1)),
+    sun=dict(elevation=round(math.degrees(SUN_ELEV), 1), azimuth=round(math.degrees(SUN_AZ), 1), dir=SUN_DIR),
     stands=STANDS,
     totalSeats=total,
     sections=sections,
