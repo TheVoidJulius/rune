@@ -62,7 +62,7 @@ export const VENUES: Record<VenueId, VenueConfig> = {
       const t = (deg * Math.PI) / 180;
       return [124 * Math.cos(t), 58, -116 * Math.sin(t)] as V3;
     }),
-    sunDir: [-0.8794, 0.2419, 0.4101],
+    sunDir: [-0.8002, 0.4695, 0.3731], // same late-afternoon sun as the Cycles day renders
     shadowExtent: 170,
   },
   "harbour-park": {

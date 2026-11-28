@@ -16,7 +16,8 @@ import numpy as np
 
 ROOT = os.environ.get("TICKETING_ROOT", r"C:\Users\pawan\TICKETING")
 LAYOUT = os.path.join(ROOT, "web", "public", "models", "stadium-layout.json")
-OUT_DIR = os.path.join(ROOT, "web", "public", "views")
+LIGHTING = globals().get("LIGHTING", "night")  # "night" (floodlights) or "day" (golden-hour sun)
+OUT_DIR = os.path.join(ROOT, "web", "public", "views", *(["day"] if LIGHTING == "day" else []))
 BLOCKS = globals().get("BLOCKS", None)
 RES = globals().get("RES", (4096, 2048))
 SAMPLES = globals().get("SAMPLES", 128)
@@ -352,7 +353,10 @@ seats_ob = instancer("Seats", pts, rots, {"col": cols}, seat_obj, 0.3)  # drops 
 crowd_ob = instancer("Crowd", fpts, frots, {"shirt": fshirt, "pants": fpants, "skin": fskin}, fan_obj, CROWD_CLEAR)
 
 # ---------------------------------------------------------------- 4. lighting + world
-for i, deg in enumerate((35, 90, 145, 215, 270, 325)):
+# same late-afternoon sun as the web app's day lighting (venue.ts sunDir, three.js coords)
+SUN3 = (-0.8002, 0.4695, 0.3731)
+_to_sun = __import__("mathutils").Vector((SUN3[0], -SUN3[2], SUN3[1])).normalized()
+for i, deg in enumerate((35, 90, 145, 215, 270, 325) if LIGHTING == "night" else ()):
     t = math.radians(deg)
     x, y = 124 * math.cos(t), 116 * math.sin(t)
     ld = bpy.data.lights.new(f"Flood_{i}", "SPOT")
@@ -385,8 +389,15 @@ def light_ring(prefix, d, h, n, power, size, tilt):
         RCOL.objects.link(lo)
 
 
-light_ring("RoofLight", 29.0, 30.6, 56, 3400, 5.0, math.radians(35))
-light_ring("SoffitLight", 21.5, 11.2, 48, 600, 3.0, math.radians(40))
+if LIGHTING == "night":
+    light_ring("RoofLight", 29.0, 30.6, 56, 3400, 5.0, math.radians(35))
+    light_ring("SoffitLight", 21.5, 11.2, 48, 600, 3.0, math.radians(40))
+else:
+    sd = bpy.data.lights.new("LGT_Key_Sun", "SUN")
+    sd.energy, sd.angle, sd.color = 4.6, math.radians(0.55), (1.0, 0.74, 0.48)
+    so = bpy.data.objects.new("LGT_Key_Sun", sd)
+    so.rotation_euler = (-_to_sun).to_track_quat("-Z", "Y").to_euler()
+    RCOL.objects.link(so)
 
 world = bpy.data.worlds.new("TwilightWorld")
 scn.world = world
@@ -404,19 +415,23 @@ try:
             break
         except TypeError:
             continue
-    sky.sun_elevation = math.radians(-2.5)
-    sky.sun_rotation = math.radians(200)
+    sky.sun_elevation = math.asin(_to_sun.z) if LIGHTING == "day" else math.radians(-2.5)
+    sky.sun_rotation = math.atan2(_to_sun.x, _to_sun.y) if LIGHTING == "day" else math.radians(200)
+    if LIGHTING == "day":
+        sky.sun_disc = False
     sky.altitude = 200
     wl.new(sky.outputs["Color"], bg.inputs["Color"])
     bg.inputs["Strength"].default_value = 0.35
 except Exception:
     bg.inputs["Color"].default_value = (0.012, 0.02, 0.045, 1)
     bg.inputs["Strength"].default_value = 1.0
-# a little starlight so the sky is not pitch black
+# a little starlight so the sky is not pitch black (night only)
+if LIGHTING == "day":
+    bg.inputs["Strength"].default_value = 0.32
 add = wn.new("ShaderNodeAddShader")
 emi = wn.new("ShaderNodeBackground")
 emi.inputs["Color"].default_value = (0.01, 0.018, 0.04, 1)
-emi.inputs["Strength"].default_value = 1.0
+emi.inputs["Strength"].default_value = 0.0 if LIGHTING == "day" else 1.0
 wl.new(bg.outputs["Background"], add.inputs[0])
 wl.new(emi.outputs["Background"], add.inputs[1])
 wl.new(add.outputs["Shader"], wn.get("World Output").inputs["Surface"])
@@ -450,7 +465,7 @@ try:
     scn.view_settings.look = "AgX - Punchy"
 except TypeError:
     pass
-scn.view_settings.exposure = -0.2
+scn.view_settings.exposure = -0.15 if LIGHTING == "day" else -0.2
 scn.render.resolution_x, scn.render.resolution_y = RES
 scn.render.resolution_percentage = 100
 scn.render.image_settings.file_format = "JPEG"

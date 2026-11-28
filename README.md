@@ -6,11 +6,15 @@ Pick your exact seat in a 3D stadium, see the view from it, then pay.
 
 | Path | What it is |
 | --- | --- |
-| `blender/build_stadium.py` | Builds the cricket stadium in Blender and exports the model and the seat layout |
-| `blender/stadium.blend` | The saved Blender scene ("Stadium" scene) |
-| `web/public/models/stadium.glb` | Venue geometry (no seats) |
-| `web/public/models/stadium-layout.json` | 40,200 seat positions in 30 blocks across 4 price categories |
+| `blender/build_stadium.py` | Riverside Oval (cricket): builds the stadium in Blender, exports the model and seat layout |
+| `blender/build_football.py` | Harbour Park (football): closed bowl, VIP skyboxes, roof ring, parkland with paths and trees |
+| `blender/render_seat_views.py` | Cycles 360° seat views for Riverside Oval (`LIGHTING` day or night) |
+| `blender/render_football_views.py` | Cycles 360° seat views for Harbour Park, incl. from inside each skybox (`LIGHTING` day or night) |
+| `blender/*.blend` | The saved Blender scenes ("Stadium", "Football") |
+| `web/public/models/` | Venue geometry (`.glb`, no seats), seat layouts (`*-layout.json`), park trees |
+| `web/public/views/` | Seat-view panoramas: cricket night in `views/`, cricket day in `views/day/`, football in `views/harbour-park/<day or night>/` |
 | `web/` | Next.js 16 app: React Three Fiber, Tailwind, Framer Motion, Zustand |
+| `.claude/skills/` | 94 Blender skills (MIT, from arjun988/blender-skills) |
 
 ## Run
 
@@ -29,11 +33,31 @@ Edit the constants at the top of `blender/build_stadium.py` (rows, tiers, roof, 
 
 `blender/render_seat_views.py` copies the stadium into a separate "StadiumRender" scene and builds it for Cycles: procedural PBR materials, real geometry for all 40k seats, a seated crowd beyond 30 m, floodlight spotlights and a twilight sky. It then renders a 360° panorama from the middle seat of each block into `web/public/views/<BLOCK>.jpg` and writes `index.json`. In the web app's seat view, the camera flies to your seat and then cuts to that block's panorama.
 
-Render every block from the command line (Blender doesn't need to be open). Run `build_stadium.py` once first:
+Render every block from the command line (Blender doesn't need to be open). Run the matching build script once first. Each script skips blocks that already have a panorama, so a run that gets cut off continues where it stopped:
 
 ```powershell
-& "D:\PAPAkaPhone\blender.exe" -b blender\stadium.blend --python-expr "exec(open(r'blender\render_seat_views.py').read())"
+& "D:\PAPAkaPhone\blender.exe" -b blender\stadium.blend --python-expr "LIGHTING='night'; exec(open(r'blender\render_seat_views.py').read())"
 ```
+
+```powershell
+& "D:\PAPAkaPhone\blender.exe" -b blender\stadium.blend --python-expr "LIGHTING='day'; exec(open(r'blender\render_seat_views.py').read())"
+```
+
+```powershell
+& "D:\PAPAkaPhone\blender.exe" -b blender\football.blend --python-expr "LIGHTING='day'; exec(open(r'blender\render_football_views.py').read())"
+```
+
+```powershell
+& "D:\PAPAkaPhone\blender.exe" -b blender\football.blend --python-expr "LIGHTING='night'; exec(open(r'blender\render_football_views.py').read())"
+```
+
+Add `RES=(3072, 1536); SAMPLES=64;` before `exec` for a faster, lighter set.
+
+## The booking dive
+
+The booking page follows the camera down: an aerial over the park where hovering lights up a whole stand, then the stand from above the pitch, then a block square-on, then a close-up of the seat you picked (seats nearby swap to a detailed, clear-coated model) with a boarding-pass ticket: your view, row, seat, gate, price and an upgrade offer. "See the view" opens the block's panorama. Breadcrumbs or Esc step back up.
+
+Day games (before 6 pm) are lit by a late-afternoon sun, evening games by floodlights; the web app and the Cycles renders use the same sun direction.
 
 ## How the seats work
 
@@ -58,4 +82,5 @@ Without the two env vars, `web/src/lib/booking.ts` keeps everything local: avail
 ## Not done yet
 
 - **Accounts:** tickets belong to the browser that bought them. Signing in (Supabase Auth) would let them follow you across devices.
-- **Venues:** football and concert-arena models.
+- **Venues:** a concert-arena model.
+- **Panoramas:** Harbour Park and Riverside's day set only have test renders so far; run the batch commands above.
