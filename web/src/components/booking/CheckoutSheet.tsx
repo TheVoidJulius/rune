@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
@@ -7,8 +7,9 @@ import { useBooking } from "@/lib/store";
 import { seatInfo, CATEGORY_COLOR } from "@/lib/venue";
 import { HOLD_MINUTES, newId, priceBreakdown, saveOrder, seatLabel, type Order } from "@/lib/booking";
 import { formatEventDate, inr } from "@/lib/events";
+import { confirmOrder, holdSeats, loadSeats, releaseSeats, remoteEnabled } from "@/lib/remote";
 
-type Step = "details" | "paying" | "done";
+type Step = "holding" | "details" | "paying" | "confirming" | "done";
 
 export default function CheckoutSheet() {
   const open = useBooking((s) => s.checkoutOpen);
@@ -24,24 +25,56 @@ export default function CheckoutSheet() {
   const [deadline, setDeadline] = useState(0);
   const [now, setNow] = useState(0);
 
+  // Before paint, so the form never flashes ahead of the server hold.
+  useLayoutEffect(() => {
+    if (open) setStep(remoteEnabled ? "holding" : "details");
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
-    setStep("details");
     setOrder(null);
     const start = Date.now();
     setNow(start);
-    setDeadline(start + HOLD_MINUTES * 60_000);
     const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [open]);
+    if (!remoteEnabled) {
+      setDeadline(start + HOLD_MINUTES * 60_000);
+      return () => clearInterval(t);
+    }
+    // Supabase: hold the seats on the server before taking any details.
+    let alive = true;
+    setDeadline(0);
+    holdSeats(event.id, useBooking.getState().selected)
+      .then(async ({ taken, heldUntil }) => {
+        if (!alive) return;
+        if (taken.length === 0) {
+          setDeadline(heldUntil);
+          setStep("details");
+          return;
+        }
+        setCheckoutOpen(false);
+        // our view was stale: reload, which also drops the taken seats from the cart
+        useBooking.getState().applySnapshot(await loadSeats(event.id, venue.count));
+        showToast(taken.length === 1 ? "One of your seats was just taken. Pick another." : `${taken.length} of your seats were just taken. Pick others.`);
+      })
+      .catch((e: Error) => {
+        if (!alive) return;
+        setCheckoutOpen(false);
+        showToast(`Couldn't hold your seats: ${e.message}`);
+      });
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [open, event.id, venue.count, setCheckoutOpen, showToast]);
 
   const left = Math.max(0, deadline - now);
   useEffect(() => {
-    if (open && deadline && left === 0 && step !== "done") {
+    if (open && deadline && left === 0 && step !== "done" && step !== "confirming") {
       setCheckoutOpen(false);
+      if (remoteEnabled) releaseSeats(event.id).catch(() => {});
       showToast("Your hold expired. The seats were released.");
     }
-  }, [left, open, deadline, step, setCheckoutOpen, showToast]);
+  }, [left, open, deadline, step, setCheckoutOpen, showToast, event.id]);
 
   const seats = useMemo(() => selected.map((i) => seatInfo(venue, i)), [selected, venue]);
   const prices = seats.map((s) => event.prices[s.section.category]);
@@ -60,10 +93,28 @@ export default function CheckoutSheet() {
     setStep("paying");
   };
 
-  const completePayment = (ok: boolean) => {
+  const completePayment = async (ok: boolean) => {
     if (!ok) {
       setStep("details");
       showToast("Payment failed. Your seats are still held.");
+      return;
+    }
+    if (remoteEnabled) {
+      setStep("confirming");
+      try {
+        const o = await confirmOrder(
+          event.id,
+          seats.map((s) => ({ index: s.index, id: s.id, label: seatLabel(venue, s.index) })),
+          { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() },
+          newId("pay_test"),
+        );
+        setOrder(o);
+        markSold(seats.map((s) => s.index));
+        setStep("done");
+      } catch (e) {
+        setCheckoutOpen(false);
+        showToast((e as Error).message);
+      }
       return;
     }
     const o: Order = {
@@ -88,7 +139,10 @@ export default function CheckoutSheet() {
     setStep("done");
   };
 
-  const close = () => setCheckoutOpen(false);
+  const close = () => {
+    if (remoteEnabled && step !== "done") releaseSeats(event.id).catch(() => {});
+    setCheckoutOpen(false);
+  };
   const mm = Math.floor(left / 60000);
   const ss = Math.floor((left % 60000) / 1000).toString().padStart(2, "0");
   const d = formatEventDate(event.date);
@@ -108,7 +162,8 @@ export default function CheckoutSheet() {
             <div className="flex items-center justify-between border-b border-white/5 px-5 py-4">
               <div>
                 <div className="text-base font-semibold">{step === "done" ? "You're in! 🎉" : "Checkout"}</div>
-                {step !== "done" && (
+                {step === "holding" && <div className="text-xs text-white/50">Holding your seats…</div>}
+                {step !== "done" && step !== "holding" && (
                   <div className={`text-xs ${left < 120_000 ? "text-amber-400" : "text-white/50"}`}>
                     Seats held for you · <span className="tabular-nums">{mm}:{ss}</span>
                   </div>
@@ -169,6 +224,12 @@ export default function CheckoutSheet() {
                   )}
 
                   {step === "paying" && <TestPayment amount={total} onResult={completePayment} />}
+                  {(step === "holding" || step === "confirming") && (
+                    <div className="mt-6 flex items-center justify-center gap-3 text-sm text-white/60" role="status">
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-white/80" />
+                      {step === "holding" ? "Locking these seats for you" : "Confirming your booking"}
+                    </div>
+                  )}
                 </>
               )}
 

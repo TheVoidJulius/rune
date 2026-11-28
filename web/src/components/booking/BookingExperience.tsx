@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { getEvent, formatEventDate } from "@/lib/events";
 import { loadVenue } from "@/lib/venue";
 import { useBooking } from "@/lib/store";
+import { holderHash, loadSeats, remoteEnabled, subscribe } from "@/lib/remote";
 import StandPicker from "./StandPicker";
 import Cart from "./Cart";
 import Tooltip from "./Tooltip";
@@ -35,6 +36,30 @@ export default function BookingExperience({ eventId }: { eventId: string }) {
     const t = setInterval(() => useBooking.getState().simulateTick(), 2200);
     return () => clearInterval(t);
   }, [ready]);
+
+  // Supabase: load live seat states, then follow changes as they happen.
+  useEffect(() => {
+    if (!ready || !remoteEnabled) return;
+    let alive = true;
+    let unsubscribe = () => {};
+    const st = useBooking.getState();
+    holderHash().then((mine) => {
+      if (!alive) return;
+      // subscribe first so nothing that changes during the load is missed
+      unsubscribe = subscribe(
+        event.id,
+        (i, row) => useBooking.getState().applySeat(i, row, mine),
+        (n) => useBooking.getState().setViewers(n),
+      );
+      loadSeats(event.id, st.venue!.count)
+        .then((snap) => alive && useBooking.getState().applySnapshot(snap))
+        .catch((e: Error) => alive && useBooking.getState().showToast(e.message));
+    });
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, [ready, event.id]);
 
   const d = formatEventDate(event.date);
 
@@ -111,7 +136,7 @@ function LiveBadge() {
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
       </span>
-      {viewers.toLocaleString("en-IN")} people choosing seats
+      {viewers === 1 ? "1 person choosing seats" : `${viewers.toLocaleString("en-IN")} people choosing seats`}
     </div>
   );
 }

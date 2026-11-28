@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { getOrders, type Order } from "@/lib/booking";
 import { inr } from "@/lib/events";
 import { TicketCard } from "@/components/booking/CheckoutSheet";
+import { myOrders, remoteEnabled } from "@/lib/remote";
 
 const EMPTY: Order[] = [];
 let snapshot: { raw: string | null; orders: Order[] } = { raw: null, orders: EMPTY };
@@ -15,6 +16,27 @@ function read(): Order[] {
 }
 
 export default function TicketList() {
+  return remoteEnabled ? <RemoteTicketList /> : <LocalTicketList />;
+}
+
+function RemoteTicketList() {
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    myOrders()
+      .then((o) => alive && setOrders(o))
+      .catch((e: Error) => alive && setError(e.message));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (error) return <p className="mt-10 text-center text-sm text-red-300">Couldn&apos;t load your tickets: {error}</p>;
+  if (!orders) return <p className="mt-10 text-center text-sm text-white/50">Loading your tickets…</p>;
+  return <Orders orders={orders} />;
+}
+
+function LocalTicketList() {
   const orders = useSyncExternalStore(
     (cb) => {
       window.addEventListener("storage", cb);
@@ -23,7 +45,10 @@ export default function TicketList() {
     read,
     () => EMPTY,
   );
+  return <Orders orders={orders} />;
+}
 
+function Orders({ orders }: { orders: Order[] }) {
   if (orders.length === 0)
     return (
       <div className="mt-10 rounded-3xl border border-dashed border-white/15 p-10 text-center">

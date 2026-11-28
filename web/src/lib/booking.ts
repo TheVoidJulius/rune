@@ -1,8 +1,9 @@
-// Local stand-in for the booking backend.
-// Seat availability is seeded per event and purchases live in localStorage.
-// The Supabase version will keep the same function shapes.
+// Booking rules shared by both backends, plus the local stand-in used when
+// Supabase isn't configured (purchases live in localStorage). The Supabase
+// backend is in ./remote.ts.
 import type { Category, Venue } from "./venue";
 import { seatInfo } from "./venue";
+import { presoldSeats } from "./seed";
 
 export const AVAILABLE = 0;
 export const SOLD = 1;
@@ -13,36 +14,8 @@ export const HOLD_MINUTES = 10;
 export const FEE_PER_TICKET = 30;
 export const GST_ON_FEE = 0.18;
 
-function rand(a: number, b: number) {
-  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
-  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
-}
-
-function strSeed(s: string) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
-const CATEGORY_PULL: Record<Category, number> = { Premium: 1.15, Gold: 1.0, Silver: 0.88, Bronze: 0.75 };
-
 export function initialStatuses(v: Venue, eventId: string, demand: number): Uint8Array {
-  const out = new Uint8Array(v.count);
-  const seed = strSeed(eventId);
-  for (const s of v.sections) {
-    const pull = CATEGORY_PULL[s.category];
-    const nRows = s.rows.length;
-    for (let i = s.start; i < s.start + s.count; i++) {
-      const r = v.rowOf[i] / nRows;
-      const rowPref = 1 - Math.abs(r - 0.35) * 0.8; // front-middle rows go first
-      const p = Math.min(0.97, demand * pull * (0.75 + 0.45 * rowPref));
-      // groups of 4 so sold seats cluster like real bookings
-      const roll = rand(seed, i >> 2) * 0.8 + rand(seed + 7, i) * 0.2;
-      if (roll < p) out[i] = SOLD;
-    }
-  }
+  const out = presoldSeats(v.sections, v.rowOf, v.count, eventId, demand);
   for (const o of getOrders()) if (o.eventId === eventId) for (const s of o.seats) if (s.index < out.length) out[s.index] = SOLD;
   return out;
 }
