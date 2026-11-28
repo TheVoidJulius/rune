@@ -196,23 +196,33 @@ export async function releaseSeats(eventId: string): Promise<void> {
   await db().rpc("release_seats", { p_event: eventId, p_token: holderToken() });
 }
 
+export type PaymentStart =
+  | { mode: "razorpay"; keyId: string; orderId: string; amount: number; currency: string; title?: string }
+  | { mode: "simulated"; amount: number };
+
+export type PaymentProof = { mode: "razorpay"; orderId: string; paymentId: string; signature: string } | { mode: "simulated" };
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error ?? `Request failed (${res.status})`);
+  return json as T;
+}
+
+/** Ask the server to price the held seats and open a payment for them. */
+export function startPayment(eventId: string): Promise<PaymentStart> {
+  return post("/api/checkout/order", { eventId, token: holderToken() });
+}
+
+/** The server checks the payment, then turns the held seats into an order. */
 export async function confirmOrder(
   eventId: string,
   seats: { index: number; id: string; label: string }[],
   buyer: { name: string; email: string; phone: string },
-  paymentRef: string,
+  payment: PaymentProof,
 ): Promise<Order> {
-  const { data, error } = await db().rpc("confirm_order", {
-    p_event: eventId,
-    p_token: holderToken(),
-    p_seats: seats,
-    p_name: buyer.name,
-    p_email: buyer.email,
-    p_phone: buyer.phone,
-    p_payment_ref: paymentRef,
-  });
-  if (error) throw new Error(error.message);
-  return data as Order;
+  const { order } = await post<{ order: Order }>("/api/checkout/confirm", { eventId, token: holderToken(), seats, buyer, payment });
+  return order;
 }
 
 export async function myOrders(): Promise<Order[]> {

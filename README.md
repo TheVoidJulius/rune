@@ -45,8 +45,11 @@ With `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `w
 
 - **Seats:** each event stores a bitmap of seats sold before launch, plus one `seat_states` row per seat that is held or sold. Browsers follow changes live over Supabase Realtime, and Realtime presence gives the "people choosing seats" count.
 - **Holds:** opening checkout calls `hold_seats`, which locks the seats for 10 minutes. The seat's primary key decides who gets it when two buyers race. Closing checkout or letting the timer run out releases them.
-- **Orders:** `confirm_order` turns your held seats into an order. It works out prices on the server from the event's price list, not from the browser.
+- **Payments:** `POST /api/checkout/order` prices your held seats in the database (`quote_hold`) and creates a Razorpay order for that amount. After you pay, `POST /api/checkout/confirm` checks Razorpay's signature, fetches the payment to make sure it's captured, and only then calls `confirm_order`. If confirming fails after the money was taken (say the hold ran out mid-payment), it refunds the payment. Each payment can be used for one order only.
+- **Server key:** `confirm_order` and `quote_hold` only run with the server's `CHECKOUT_SERVER_KEY`, which must equal the Supabase Vault secret `checkout_server_key`, so browsers can't confirm seats without paying. Without Razorpay keys, development uses a simulated payment screen instead.
 - **Who you are:** each browser keeps a random holder token. The database only stores its sha256, so the public seat feed can't be used to buy someone else's held seats. My tickets reads orders through `my_orders` with that token.
+
+Setup, once per Supabase project: put a random `CHECKOUT_SERVER_KEY` in `web/.env.local` and store the same value in Vault (`select vault.create_secret('<key>', 'checkout_server_key');` in the SQL editor). For payments, add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` from Razorpay's dashboard (API Keys, test mode).
 
 Browsers can only read venues, events and seat states. Every write goes through those functions (`web/supabase/migrations/`). To load a new or changed event, run `node web/scripts/seed-supabase.mjs` and then run `web/supabase/seed.sql` in the Supabase SQL editor.
 
@@ -55,5 +58,4 @@ Without the two env vars, `web/src/lib/booking.ts` keeps everything local: avail
 ## Not done yet
 
 - **Accounts:** tickets belong to the browser that bought them. Signing in (Supabase Auth) would let them follow you across devices.
-- **Payments:** the Razorpay step is simulated. Real test-mode checkout needs a key ID and an order API route.
 - **Venues:** football and concert-arena models.

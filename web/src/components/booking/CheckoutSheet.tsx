@@ -7,9 +7,10 @@ import { useBooking } from "@/lib/store";
 import { seatInfo, CATEGORY_COLOR } from "@/lib/venue";
 import { HOLD_MINUTES, newId, priceBreakdown, saveOrder, seatLabel, type Order } from "@/lib/booking";
 import { formatEventDate, inr } from "@/lib/events";
-import { confirmOrder, holdSeats, loadSeats, releaseSeats, remoteEnabled } from "@/lib/remote";
+import { confirmOrder, holdSeats, loadSeats, releaseSeats, remoteEnabled, startPayment, type PaymentProof } from "@/lib/remote";
+import { payWithRazorpay } from "@/lib/razorpay";
 
-type Step = "holding" | "details" | "paying" | "confirming" | "done";
+type Step = "holding" | "details" | "starting" | "paying" | "confirming" | "done";
 
 export default function CheckoutSheet() {
   const open = useBooking((s) => s.checkoutOpen);
@@ -87,10 +88,57 @@ export default function CheckoutSheet() {
   };
   const valid = !errors.name && !errors.email && !errors.phone;
 
-  const pay = () => {
+  const buyer = () => ({ name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() });
+
+  const pay = async () => {
     setTouched(true);
     if (!valid) return;
-    setStep("paying");
+    if (!remoteEnabled) {
+      setStep("paying");
+      return;
+    }
+    setStep("starting");
+    try {
+      const start = await startPayment(event.id);
+      if (start.mode === "simulated") {
+        setStep("paying");
+        return;
+      }
+      const b = buyer();
+      const result = await payWithRazorpay({
+        ...start,
+        description: `${seats.length} ${seats.length === 1 ? "ticket" : "tickets"} · ${event.title}`,
+        prefill: { name: b.name, email: b.email, contact: b.phone },
+      });
+      if (!result.paid) {
+        setStep("details");
+        showToast(result.reason ? `Payment didn't go through: ${result.reason}` : "Payment cancelled. Your seats are still held.");
+        return;
+      }
+      await finishRemote(result.proof);
+    } catch (e) {
+      setStep("details");
+      showToast((e as Error).message);
+    }
+  };
+
+  // Supabase: the server checks the payment and confirms the seats.
+  const finishRemote = async (proof: PaymentProof) => {
+    setStep("confirming");
+    try {
+      const o = await confirmOrder(
+        event.id,
+        seats.map((s) => ({ index: s.index, id: s.id, label: seatLabel(venue, s.index) })),
+        buyer(),
+        proof,
+      );
+      setOrder(o);
+      markSold(seats.map((s) => s.index));
+      setStep("done");
+    } catch (e) {
+      setCheckoutOpen(false);
+      showToast((e as Error).message);
+    }
   };
 
   const completePayment = async (ok: boolean) => {
@@ -99,24 +147,7 @@ export default function CheckoutSheet() {
       showToast("Payment failed. Your seats are still held.");
       return;
     }
-    if (remoteEnabled) {
-      setStep("confirming");
-      try {
-        const o = await confirmOrder(
-          event.id,
-          seats.map((s) => ({ index: s.index, id: s.id, label: seatLabel(venue, s.index) })),
-          { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim() },
-          newId("pay_test"),
-        );
-        setOrder(o);
-        markSold(seats.map((s) => s.index));
-        setStep("done");
-      } catch (e) {
-        setCheckoutOpen(false);
-        showToast((e as Error).message);
-      }
-      return;
-    }
+    if (remoteEnabled) return finishRemote({ mode: "simulated" });
     const o: Order = {
       id: newId("TIX"),
       eventId: event.id,
@@ -224,10 +255,10 @@ export default function CheckoutSheet() {
                   )}
 
                   {step === "paying" && <TestPayment amount={total} onResult={completePayment} />}
-                  {(step === "holding" || step === "confirming") && (
+                  {(step === "holding" || step === "starting" || step === "confirming") && (
                     <div className="mt-6 flex items-center justify-center gap-3 text-sm text-white/60" role="status">
                       <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-white/80" />
-                      {step === "holding" ? "Locking these seats for you" : "Confirming your booking"}
+                      {step === "holding" ? "Locking these seats for you" : step === "starting" ? "Opening secure payment" : "Confirming your booking"}
                     </div>
                   )}
                 </>
@@ -281,7 +312,7 @@ function Field(props: { label: string; value: string; onChange: (v: string) => v
   );
 }
 
-// Stand-in for the Razorpay test checkout until API keys are added.
+// Simulated payment, used when no Razorpay keys are set (development only).
 function TestPayment({ amount, onResult }: { amount: number; onResult: (ok: boolean) => void }) {
   const [processing, setProcessing] = useState(false);
   const run = (ok: boolean) => {
@@ -291,10 +322,10 @@ function TestPayment({ amount, onResult }: { amount: number; onResult: (ok: bool
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-semibold">Razorpay · Test mode</div>
+        <div className="text-sm font-semibold">Simulated payment</div>
         <span className="rounded-md bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">TEST</span>
       </div>
-      <p className="mt-1 text-xs text-white/50">Pick how this test payment of {inr(amount)} should end.</p>
+      <p className="mt-1 text-xs text-white/50">No Razorpay keys are set, so pick how this payment of {inr(amount)} should end.</p>
       {processing ? (
         <div className="mt-4 flex items-center gap-3 text-sm text-white/70">
           <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/10 border-t-[#ff2e63]" />
