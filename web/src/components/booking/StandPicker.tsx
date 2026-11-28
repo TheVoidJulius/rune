@@ -36,7 +36,7 @@ export default function StandPicker({ onPick }: { onPick: () => void }) {
       }
     });
     return { c, total, left };
-  });
+  }).filter((x) => x.total > 0); // only the categories this venue sells
 
   const stands = useMemo(() => {
     const m = new Map<string, number[]>();

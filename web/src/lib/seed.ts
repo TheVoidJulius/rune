@@ -23,7 +23,7 @@ function strSeed(s: string) {
   return h >>> 0;
 }
 
-const CATEGORY_PULL: Record<Category, number> = { Premium: 1.15, Gold: 1.0, Silver: 0.88, Bronze: 0.75 };
+const CATEGORY_PULL: Record<Category, number> = { VIP: 1.25, Premium: 1.15, Gold: 1.0, Silver: 0.88, Bronze: 0.75 };
 
 /** 1 = sold before launch. rowOf[i] is seat i's row within its section. */
 export function presoldSeats(sections: SeedSection[], rowOf: ArrayLike<number>, total: number, eventId: string, demand: number): Uint8Array {

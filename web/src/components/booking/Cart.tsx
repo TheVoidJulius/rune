@@ -35,7 +35,7 @@ export default function Cart() {
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Price">
-                {[null, ...CATEGORIES].map((c) => (
+                {[null, ...CATEGORIES.filter((c) => venue.sections.some((s) => s.category === c))].map((c) => (
                   <button
                     key={c ?? "any"}
                     onClick={() => setCat(c)}

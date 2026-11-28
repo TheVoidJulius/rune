@@ -7,24 +7,26 @@ import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from "@react
 import { ToneMappingMode } from "postprocessing";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useBooking } from "@/lib/store";
-import { CATEGORIES, CATEGORY_COLOR } from "@/lib/venue";
+import { CATEGORIES, CATEGORY_COLOR, type VenueConfig } from "@/lib/venue";
 import { HELD, MAX_SEATS, SOLD } from "@/lib/booking";
-import { formatEventDate } from "@/lib/events";
+import { formatEventDate, lightingFor } from "@/lib/events";
 import { applyWorldDetail, noiseTexture, screenTexture } from "./materials";
 
-const MODEL_URL = "/models/stadium.glb";
-useGLTF.preload(MODEL_URL);
+type Lighting = "day" | "night";
 
-// floodlight towers, mirrored from blender/build_stadium.py (ell(50, t), head at 58 m)
-const TOWERS = [35, 90, 145, 215, 270, 325].map((deg) => {
-  const t = (deg * Math.PI) / 180;
-  return new THREE.Vector3(124 * Math.cos(t), 58, -116 * Math.sin(t));
-});
+function useScene(): { config: VenueConfig | null; lighting: Lighting } {
+  const config = useBooking((s) => s.venue?.config ?? null);
+  const event = useBooking((s) => s.event);
+  return { config, lighting: event ? lightingFor(event) : "night" };
+}
 
 export default function Stadium3D() {
   const [hq, setHq] = useState(true);
   const pano = useBooking((s) => s.pano);
   const world = useRef<THREE.Group>(null);
+  const { config, lighting } = useScene();
+  if (!config) return null;
+  const day = lighting === "day";
   return (
     <Canvas
       flat
@@ -35,41 +37,82 @@ export default function Stadium3D() {
       onPointerMissed={() => useBooking.getState().setHover(-1, -1, 0, 0)}
     >
       <PerformanceMonitor onDecline={() => setHq(false)} onIncline={() => setHq(true)} flipflops={3} />
-      <fogExp2 attach="fog" args={["#0b1322", 0.0011]} />
+      <fogExp2 attach="fog" args={day ? ["#c9d6e3", 0.00042] : ["#0b1322", 0.0011]} />
       <group ref={world}>
-        <Sky distance={4500} sunPosition={[-1, -0.035, -0.35]} turbidity={7} rayleigh={2.2} mieCoefficient={0.006} mieDirectionalG={0.82} />
-        <Stars radius={1800} depth={400} count={2500} factor={18} saturation={0} fade speed={0.3} />
-        <Lighting />
+        {day ? (
+          <Sky distance={4500} sunPosition={config.sunDir} turbidity={4.5} rayleigh={1.4} mieCoefficient={0.004} mieDirectionalG={0.86} />
+        ) : (
+          <>
+            <Sky distance={4500} sunPosition={[-1, -0.035, -0.35]} turbidity={7} rayleigh={2.2} mieCoefficient={0.006} mieDirectionalG={0.82} />
+            <Stars radius={1800} depth={400} count={2500} factor={18} saturation={0} fade speed={0.3} />
+          </>
+        )}
+        {day ? <DayLighting config={config} /> : <NightLighting config={config} />}
         <Suspense fallback={null}>
-          <StadiumModel />
+          <StadiumModel config={config} />
           <Seats />
-          <Crowd />
+          {config.kind === "cricket" && <Crowd />}
+          {config.trees && <ParkTrees url={config.trees} />}
           <SelectedPins />
         </Suspense>
       </group>
       <SeatPanorama world={world} />
       <CameraRig />
       <EffectComposer multisampling={0} enableNormalPass={false}>
-        <N8AO halfRes aoRadius={1.8} intensity={pano ? 0 : 2.4} distanceFalloff={0.5} quality={hq ? "medium" : "performance"} />
-        <Bloom mipmapBlur luminanceThreshold={1.1} luminanceSmoothing={0.2} intensity={0.85} />
+        <N8AO halfRes aoRadius={1.8} intensity={pano ? 0 : day ? 3 : 2.4} distanceFalloff={0.5} quality={hq ? "medium" : "performance"} />
+        <Bloom mipmapBlur luminanceThreshold={day ? 1.6 : 1.1} luminanceSmoothing={0.2} intensity={day ? 0.35 : 0.85} />
         {/* panoramas are already tone-mapped by Blender (AgX) */}
         <ToneMapping mode={pano ? ToneMappingMode.LINEAR : ToneMappingMode.ACES_FILMIC} />
         <SMAA />
-        <Vignette offset={0.32} darkness={0.5} />
+        <Vignette offset={0.32} darkness={day ? 0.32 : 0.5} />
       </EffectComposer>
     </Canvas>
   );
 }
 
-function Lighting() {
-  const key = useRef<THREE.DirectionalLight>(null);
+function useShadowCamera(ref: React.RefObject<THREE.DirectionalLight | null>, extent: number) {
   useLayoutEffect(() => {
-    const l = key.current;
+    const l = ref.current;
     if (!l) return;
     const cam = l.shadow.camera as THREE.OrthographicCamera;
-    Object.assign(cam, { left: -150, right: 150, top: 150, bottom: -150, near: 10, far: 420 });
+    Object.assign(cam, { left: -extent, right: extent, top: extent, bottom: -extent, near: 10, far: 900 });
     cam.updateProjectionMatrix();
-  }, []);
+  }, [ref, extent]);
+}
+
+/** Golden-hour sun: warm, low, long hard shadows (matches the Cycles day renders). */
+function DayLighting({ config }: { config: VenueConfig }) {
+  const sun = useRef<THREE.DirectionalLight>(null);
+  useShadowCamera(sun, config.shadowExtent);
+  const pos = useMemo(() => new THREE.Vector3(...config.sunDir).multiplyScalar(420), [config]);
+  return (
+    <>
+      <hemisphereLight args={["#bcd3f2", "#4d5a30", 0.42]} />
+      <directionalLight
+        ref={sun}
+        castShadow
+        position={pos}
+        intensity={5.2}
+        color="#ffcf96"
+        shadow-mapSize={[4096, 4096]}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.4}
+      />
+      <Environment resolution={256} frames={1} environmentIntensity={0.38}>
+        <color attach="background" args={["#9fb8d6"]} />
+        <Lightformer form="circle" intensity={14} position={pos.clone().normalize().multiplyScalar(300)} scale={60} color="#ffcf94" target={[0, 0, 0]} />
+        <Lightformer form="ring" intensity={1.2} position={[0, 300, 0]} scale={500} color="#a9c4ea" target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={0.8} position={[0, -40, 0]} rotation-x={Math.PI / 2} scale={[600, 600, 1]} color="#6f8a3e" />
+      </Environment>
+    </>
+  );
+}
+
+function NightLighting({ config }: { config: VenueConfig }) {
+  const key = useRef<THREE.DirectionalLight>(null);
+  useShadowCamera(key, config.shadowExtent);
+  const heads = useMemo(() => config.floodlights.map((p) => new THREE.Vector3(...p)), [config]);
+  const keyIdx = Math.min(2, heads.length - 1);
   return (
     <>
       <hemisphereLight args={["#7d94c4", "#0b0f16", 0.35]} />
@@ -78,26 +121,26 @@ function Lighting() {
       <directionalLight
         ref={key}
         castShadow
-        position={TOWERS[2].clone().multiplyScalar(1.6)}
+        position={heads[keyIdx].clone().multiplyScalar(1.6)}
         intensity={2.6}
         color="#fff3e0"
         shadow-mapSize={[4096, 4096]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.35}
       />
-      {TOWERS.filter((_, i) => i !== 2).map((p, i) => (
-        <directionalLight key={i} position={p.clone().multiplyScalar(1.6)} intensity={0.55} color="#fff1dc" />
-      ))}
+      {heads
+        .filter((_, i) => i !== keyIdx)
+        .map((p, i) => (
+          <directionalLight key={i} position={p.clone().multiplyScalar(1.6)} intensity={0.55 * (6 / heads.length)} color="#fff1dc" />
+        ))}
       <Environment resolution={256} frames={1} environmentIntensity={0.45}>
         <color attach="background" args={["#0b1322"]} />
-        {TOWERS.map((p, i) => (
+        {heads.map((p, i) => (
           <Lightformer key={i} form="rect" intensity={6} position={p.clone().multiplyScalar(0.8)} scale={[14, 8, 1]} color="#fff4e0" target={[0, 0, 0]} />
         ))}
         <Lightformer form="ring" intensity={0.6} position={[0, 200, 0]} scale={300} color="#4a6aa8" target={[0, 0, 0]} />
       </Environment>
-      {TOWERS.map((p, i) => (
-        <LightCone key={i} from={p} />
-      ))}
+      {config.kind === "cricket" && heads.map((p, i) => <LightCone key={i} from={p} />)}
     </>
   );
 }
@@ -130,8 +173,8 @@ function LightCone({ from }: { from: THREE.Vector3 }) {
   return <mesh geometry={geometry} material={material} quaternion={quaternion} position={position} raycast={() => null} renderOrder={5} />;
 }
 
-function StadiumModel() {
-  const { scene } = useGLTF(MODEL_URL);
+function StadiumModel({ config }: { config: VenueConfig }) {
+  const { scene } = useGLTF(config.model);
   const event = useBooking((s) => s.event);
   const screen = useRef<{ pos: THREE.Vector3; w: number; h: number } | null>(null);
 
@@ -142,15 +185,35 @@ function StadiumModel() {
     scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (!m.isMesh) return;
-      const big = /Tier|Roof|Facade|Concourse|Field|Ground|Plaza|Ring_Road|Pitch|Aisle|Sightscreen|City|Trees/.test(m.name);
-      m.castShadow = big && !/Field|Ground|Plaza|Ring_Road|Pitch/.test(m.name);
+      const big = /Tier|Roof|Facade|Concourse|Field|Ground|Plaza|Ring_Road|Pitch|Aisle|Sightscreen|City|Trees|Skybox|Fascia|Big_Screens|Goals|Flood/.test(m.name);
+      m.castShadow = big && !/Field|Ground|Plaza|Ring_Road|Pitch|Park|Turf|Glass/.test(m.name);
       m.receiveShadow = true;
       const mats = Array.isArray(m.material) ? m.material : [m.material];
       for (const mat of mats as THREE.MeshStandardMaterial[]) {
         if (done.has(mat)) continue;
         done.add(mat);
-        const n = mat.name;
-        if (n.startsWith("Grass")) {
+        const n = mat.name.replace(/^MAT_/, "");
+        if (n === "Park_Grass") {
+          mat.roughness = 0.95;
+          mat.envMapIntensity = 0.3;
+          applyWorldDetail(mat, { tex: coarse, scale: 0.15, scale2: 0.006, strength: 0.42, roughVar: 0.1, grass: true });
+        } else if (n.startsWith("Turf")) {
+          mat.roughness = 0.9;
+          mat.envMapIntensity = 0.25;
+          applyWorldDetail(mat, { tex: fine, scale: 0.9, scale2: 0.035, strength: 0.22, roughVar: 0.1, grass: true });
+        } else if (n === "Path") {
+          applyWorldDetail(mat, { tex: coarse, scale: 0.5, scale2: 0.02, strength: 0.3, roughVar: 0.15 });
+        } else if (n === "Cladding_White") {
+          mat.roughness = 0.4;
+          applyWorldDetail(mat, { tex: coarse, scale: 0.5, scale2: 0.04, strength: 0.12, triplanar: true });
+        } else if (n === "Skybox_Glass") {
+          mat.transparent = true;
+          mat.opacity = 0.32;
+          mat.depthWrite = false;
+          mat.roughness = 0.03;
+          mat.metalness = 0.2;
+          mat.envMapIntensity = 1.6;
+        } else if (n.startsWith("Grass")) {
           mat.color.multiplyScalar(0.78);
           mat.roughness = 0.92;
           mat.envMapIntensity = 0.25;
@@ -185,7 +248,7 @@ function StadiumModel() {
         };
       }
     });
-  }, [scene]);
+  }, [scene, config]);
 
   const screenMat = useMemo(() => {
     if (!event) return null;
@@ -228,6 +291,13 @@ function chairGeometry() {
   return mergeGeometries([shell, post])!;
 }
 
+// Physical seat colours (football): red plastic, taken seats in the blue the
+// reference uses, hover/stand highlight in orange.
+const F_SEAT = new THREE.Color("#c8261c");
+const F_TAKEN = new THREE.Color("#243a7a");
+const F_HELD = new THREE.Color("#4d63a3");
+const F_HOVER = new THREE.Color("#ff8a1f");
+
 const C_SOLD = new THREE.Color("#1c2029");
 const C_HELD = new THREE.Color("#4a4650");
 // your seats glow floodlight white: no price category uses it
@@ -263,6 +333,8 @@ function Seats() {
     for (let i = 0; i < venue.count; i++) {
       o.position.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
       o.rotation.set(0, venue.yaw[i], 0);
+      // skybox seats are the leather chairs in the model; keep them pickable but don't draw plastic ones
+      o.scale.setScalar(venue.sections[venue.sectionOf[i]].kind === "skybox" ? 0.0001 : 1);
       o.updateMatrix();
       mesh.setMatrixAt(i, o.matrix);
     }
@@ -302,10 +374,28 @@ function Seats() {
     for (const i of selected) sel[i] = 1;
     const filterIdx = filter ? CATEGORIES.indexOf(filter) : -1;
     const catIdx = v.sections.map((s) => CATEGORIES.indexOf(s.category));
+    const physical = v.config.kind === "football";
+    const hoverStand = hoverSection >= 0 ? v.sections[hoverSection].stand : null;
     const c = new THREE.Color();
     for (let i = 0; i < v.count; i++) {
       const si = v.sectionOf[i];
       const st = statuses[i];
+      if (physical) {
+        if (sel[i]) c.copy(C_SELECTED);
+        else if (st === SOLD) c.copy(F_TAKEN);
+        else if (st === HELD) c.copy(F_HELD);
+        else {
+          c.copy(F_SEAT).multiplyScalar(0.9 + ((i * 2654435761) % 1000) / 5000);
+          if (filterIdx >= 0 && catIdx[si] !== filterIdx) c.lerp(C_SOLD, 0.75);
+          if (mode === "overview" && v.sections[si].stand === hoverStand) c.lerp(F_HOVER, 0.85);
+          if (mode !== "overview" && i === hoverSeat) c.lerp(C_WHITE, 0.6);
+        }
+        if (mode === "section" && si !== focusSection && !sel[i]) c.multiplyScalar(0.62);
+        arr[i * 3] = c.r;
+        arr[i * 3 + 1] = c.g;
+        arr[i * 3 + 2] = c.b;
+        continue;
+      }
       if (sel[i]) c.copy(C_SELECTED);
       else if (st === SOLD) c.copy(C_SOLD);
       else if (st === HELD) c.copy(C_HELD);
@@ -352,6 +442,80 @@ function Seats() {
       onPointerOut={() => useBooking.getState().setHover(-1, -1, 0, 0)}
       onClick={onClick}
     />
+  );
+}
+
+// ---------------------------------------------------------------- park trees
+
+interface TreeFile {
+  trees: [number, number, number, number][]; // x, z, height, rotation
+}
+
+/** Park trees from Blender's scatter, drawn as two instanced meshes (trunks + canopies). */
+function ParkTrees({ url }: { url: string }) {
+  const [trees, setTrees] = useState<TreeFile["trees"] | null>(null);
+  const trunk = useRef<THREE.InstancedMesh>(null);
+  const canopy = useRef<THREE.InstancedMesh>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch(url)
+      .then((r) => r.json() as Promise<TreeFile>)
+      .then((f) => alive && setTrees(f.trees))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+
+  const geo = useMemo(() => {
+    // unit tree, 1 m tall: matches the Blender prototype (scaled by tree height)
+    const t = new THREE.CylinderGeometry(0.018, 0.024, 0.42, 6).translate(0, 0.21, 0);
+    const blobs = [
+      [0, 0.62, 0, 0.3],
+      [0.16, 0.5, -0.08, 0.22],
+      [-0.14, 0.52, 0.1, 0.22],
+      [0.02, 0.78, 0.15, 0.18],
+    ].map(([x, y, z, r]) => new THREE.IcosahedronGeometry(r, 1).translate(x, y, z));
+    return { trunk: t, canopy: mergeGeometries(blobs)! };
+  }, []);
+  const mats = useMemo(
+    () => ({
+      bark: new THREE.MeshStandardMaterial({ color: "#4a3626", roughness: 0.95 }),
+      leaves: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.85, flatShading: true }),
+    }),
+    [],
+  );
+
+  useLayoutEffect(() => {
+    if (!trees || !trunk.current || !canopy.current) return;
+    const o = new THREE.Object3D();
+    const col = new THREE.Color();
+    canopy.current.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(trees.length * 3), 3);
+    trees.forEach(([x, z, h, r], i) => {
+      o.position.set(x, 0, z);
+      o.rotation.set(0, r, 0);
+      o.scale.set(h * (0.9 + (i % 7) * 0.03), h, h * (0.9 + (i % 5) * 0.04));
+      o.updateMatrix();
+      trunk.current!.setMatrixAt(i, o.matrix);
+      canopy.current!.setMatrixAt(i, o.matrix);
+      // deep summer greens with a little variety, like the reference's groves
+      col.setHSL(0.27 + (i % 11) * 0.006, 0.5 + (i % 5) * 0.04, 0.16 + (i % 9) * 0.012);
+      canopy.current!.setColorAt(i, col);
+    });
+    for (const m of [trunk.current, canopy.current]) {
+      m.instanceMatrix.needsUpdate = true;
+      m.computeBoundingSphere();
+    }
+    canopy.current.instanceColor!.needsUpdate = true;
+  }, [trees]);
+
+  if (!trees) return null;
+  return (
+    <group>
+      <instancedMesh ref={trunk} args={[geo.trunk, mats.bark, trees.length]} castShadow receiveShadow raycast={() => null} />
+      <instancedMesh ref={canopy} args={[geo.canopy, mats.leaves, trees.length]} castShadow receiveShadow raycast={() => null} />
+    </group>
   );
 }
 
@@ -501,6 +665,8 @@ function SeatPanorama({ world }: { world: React.RefObject<THREE.Group | null> })
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const [index, setIndex] = useState<Record<string, PanoInfo> | null>(null);
   const panoYaw = useRef<number | null>(null);
+  const { config, lighting } = useScene();
+  const base = config ? config.views[lighting] : null;
 
   // drei's <Environment> rewrites backgroundRotation on re-render, so re-apply every frame
   useFrame(() => {
@@ -509,11 +675,14 @@ function SeatPanorama({ world }: { world: React.RefObject<THREE.Group | null> })
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") Object.assign(window, { __three: { scene, camera } });
-    fetch("/views/index.json")
+    if (!base) return;
+    setIndex(null);
+    // a missing index just means this venue/lighting has no renders yet: stay in 3D
+    fetch(`${base}/index.json`)
       .then((r) => (r.ok ? r.json() : {}))
       .then(setIndex)
       .catch(() => setIndex({}));
-  }, []);
+  }, [base, scene, camera]);
 
   useEffect(() => {
     const { setPano } = useBooking.getState();
@@ -540,7 +709,7 @@ function SeatPanorama({ world }: { world: React.RefObject<THREE.Group | null> })
     let tex: THREE.Texture | null = null;
     // let the camera fly to the seat first, then cut to the photoreal view
     const timer = setTimeout(() => {
-      new THREE.TextureLoader().load(`/views/${block}.jpg?v=${info.v ?? 1}`, (t) => {
+      new THREE.TextureLoader().load(`${base}/${block}.jpg?v=${info.v ?? 1}`, (t) => {
         if (cancelled) return t.dispose();
         tex = t;
         t.mapping = THREE.EquirectangularReflectionMapping;
@@ -562,14 +731,12 @@ function SeatPanorama({ world }: { world: React.RefObject<THREE.Group | null> })
       restore();
       tex?.dispose();
     };
-  }, [mode, viewSeat, venue, index, scene, camera, world]);
+  }, [mode, viewSeat, venue, index, scene, camera, world, base]);
 
   return null;
 }
 
 // ---------------------------------------------------------------- camera
-
-const OVERVIEW: [number, number, number, number, number, number] = [150, 120, 200, 0, 0, 0];
 
 function CameraRig() {
   const ref = useRef<CameraControlsImpl>(null);
@@ -596,14 +763,15 @@ function CameraRig() {
     if (mode === "overview") {
       free();
       c.smoothTime = 1.1;
-      c.setLookAt(...OVERVIEW, true).then(() => (c.smoothTime = 0.7));
+      c.setLookAt(...venue.config.overview, true).then(() => (c.smoothTime = 0.7));
     } else if (mode === "section" && focusSection >= 0) {
       free();
-      const [x, y, z] = venue.sections[focusSection].center;
-      const len = Math.hypot(x, z);
-      const dx = x / len;
-      const dz = z / len;
-      c.setLookAt(x - dx * 58, y + 18, z - dz * 58, x, y - 2, z, true);
+      // stand in front of the block, square-on to the way its seats face
+      const sec = venue.sections[focusSection];
+      const [x, y, z] = sec.center;
+      const [fx, fz] = sec.facing;
+      const dist = sec.kind === "skybox" ? 26 : 58;
+      c.setLookAt(x + fx * dist, y + (sec.kind === "skybox" ? 6 : 18), z + fz * dist, x, y - 2, z, true);
     } else if (mode === "seat" && viewSeat >= 0) {
       const p = venue.positions;
       const ex = p[viewSeat * 3];

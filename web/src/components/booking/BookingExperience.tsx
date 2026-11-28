@@ -23,7 +23,7 @@ export default function BookingExperience({ eventId }: { eventId: string }) {
 
   useEffect(() => {
     let alive = true;
-    loadVenue()
+    loadVenue(event.venueId)
       .then((v) => alive && useBooking.getState().init(v, event))
       .catch((e: Error) => alive && setError(e.message));
     return () => {
