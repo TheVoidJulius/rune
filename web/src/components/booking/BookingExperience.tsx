@@ -13,6 +13,7 @@ import Tooltip from "./Tooltip";
 import ModeBar from "./ModeBar";
 import CheckoutSheet from "./CheckoutSheet";
 import SeatTicket from "./SeatTicket";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const Stadium3D = dynamic(() => import("@/components/stadium/Stadium3D"), { ssr: false });
 
@@ -86,7 +87,10 @@ export default function BookingExperience({ eventId }: { eventId: string }) {
             </p>
           </div>
         </div>
-        <LiveBadge />
+        <div className="pointer-events-auto flex items-start gap-2">
+          <LiveBadge />
+          <ThemeToggle className="panel !h-11 !w-11" />
+        </div>
       </header>
 
       {ready && (

@@ -59,7 +59,7 @@ export async function payWithRazorpay(opts: {
       order_id: opts.orderId,
       amount: opts.amount,
       currency: opts.currency,
-      name: "Stadia",
+      name: "Zen",
       description: opts.description,
       prefill: opts.prefill,
       theme: { color: "#ffc53d" },

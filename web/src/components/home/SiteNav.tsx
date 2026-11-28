@@ -1,19 +1,21 @@
 import Link from "next/link";
+import ThemeToggle from "@/components/ThemeToggle";
 
 /** Top bar on every page; on phones a floating pill nav sits at the bottom too. */
 export default function SiteNav({ active = "home" }: { active?: "home" | "tickets" }) {
   return (
     <>
       <header className="relative z-20 mx-auto flex w-full max-w-[1240px] items-center justify-between px-5 pb-2 pt-5 md:px-8">
-        <Link href="/" aria-label="Stadia home" className="flex items-center gap-2.5">
+        <Link href="/" aria-label="Zen home" className="flex items-center gap-2.5">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-score text-score-ink" aria-hidden>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
               <ellipse cx="12" cy="12" rx="9" ry="6" />
               <ellipse cx="12" cy="12" rx="4.5" ry="2.6" />
             </svg>
           </span>
-          <span className="signage text-[2rem]">Stadia</span>
+          <span className="signage text-[2rem]">Zen</span>
         </Link>
+        <div className="flex items-center gap-2">
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
           <Link href="/#fixtures" className={`rounded-full px-4 py-2 text-[0.95rem] font-semibold transition-colors ${active === "home" ? "bg-stand" : "text-dim hover:text-flood"}`}>
             Fixtures
@@ -22,6 +24,8 @@ export default function SiteNav({ active = "home" }: { active?: "home" | "ticket
             My tickets
           </Link>
         </nav>
+        <ThemeToggle />
+        </div>
       </header>
 
       {/* phones: floating pill nav, thumb-reachable */}

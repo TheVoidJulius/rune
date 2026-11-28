@@ -28,7 +28,7 @@ export default function OrderTicket({ order, seat }: { order: Order; seat: Order
     const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `stadia-${order.id}-${seat.id}.svg`;
+    a.download = `zen-${order.id}-${seat.id}.svg`;
     a.click();
     URL.revokeObjectURL(a.href);
   };

@@ -71,7 +71,7 @@ export default function SeatTicket() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 40 }}
           transition={{ type: "spring", damping: 26, stiffness: 240, delay: 0.35 }}
-          className="pointer-events-auto absolute z-30 [--notch:#0b1650] max-md:inset-x-3 max-md:bottom-3 md:bottom-5 md:right-5 md:w-[372px]"
+          className="pointer-events-auto absolute z-30 [--notch:var(--color-night)] max-md:inset-x-3 max-md:bottom-3 md:bottom-5 md:right-5 md:w-[372px]"
         >
           <PaperTicket
             compact

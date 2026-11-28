@@ -34,8 +34,8 @@ export function Barcode({ code, className = "" }: { code: string; className?: st
 export function Perforation() {
   return (
     <div className="relative my-4 h-0" aria-hidden>
-      <span className="absolute -left-[26px] -top-[11px] h-[22px] w-[22px] rounded-full bg-[var(--notch,#1f48ff)]" />
-      <span className="absolute -right-[26px] -top-[11px] h-[22px] w-[22px] rounded-full bg-[var(--notch,#1f48ff)]" />
+      <span className="absolute -left-[26px] -top-[11px] h-[22px] w-[22px] rounded-full bg-[var(--notch,var(--color-cobalt))]" />
+      <span className="absolute -right-[26px] -top-[11px] h-[22px] w-[22px] rounded-full bg-[var(--notch,var(--color-cobalt))]" />
       <div className="border-t-2 border-dashed border-cobalt-2/45" />
     </div>
   );

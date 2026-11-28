@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Stadia: cobalt matchday tickets.
+/* Zen: cobalt matchday tickets.
    Cobalt is the ground everything sits on, lime is the one thing to press,
    white paper is the ticket, and every fixture brings its own block colour. */
 @theme inline {
@@ -37,6 +37,18 @@
 
 :root {
   color-scheme: dark;
+}
+
+/* Dark theme: graphite instead of cobalt. Same lime action, same paper
+   tickets and fixture colours; only the ground and surfaces change. */
+html[data-theme="dark"] {
+  --color-night: #0b0c0f;
+  --color-stand: #16181d;
+  --color-stand-2: #1f2229;
+  --color-line: #2b2f38;
+  --color-dim: #9ba2b3;
+  --color-cobalt: #111318;
+  --color-cobalt-2: #262a33;
 }
 
 body {

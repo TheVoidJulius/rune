@@ -1,7 +1,7 @@
 import SiteNav from "@/components/home/SiteNav";
 import TicketList from "@/components/home/TicketList";
 
-export const metadata = { title: "My tickets: Stadia" };
+export const metadata = { title: "My tickets: Zen" };
 
 export default function TicketsPage() {
   return (
