@@ -20,6 +20,7 @@ OUT_DIR = os.path.join(ROOT, "web", "public", "views")
 BLOCKS = globals().get("BLOCKS", None)
 RES = globals().get("RES", (4096, 2048))
 SAMPLES = globals().get("SAMPLES", 128)
+SKIP_DONE = globals().get("SKIP_DONE", True)  # skip blocks that already have a panorama
 CROWD_FILL = 0.62
 
 CATEGORY_COLOR = {"Premium": "#a78bfa", "Gold": "#fbbf24", "Silver": "#38bdf8", "Bronze": "#34d399"}
@@ -473,6 +474,8 @@ rendered = []
 for sec, v in blocks:
     if v is None or (BLOCKS and sec["id"] not in BLOCKS):
         continue
+    if SKIP_DONE and sec["id"] in index and os.path.exists(os.path.join(OUT_DIR, f"{sec['id']}.jpg")):
+        continue
     x, y, z, rz, row, num = v
     eye = (x, y, z + 1.15)
     yaw_to_center = math.atan2(-y, -x)  # look at the middle of the ground
@@ -484,5 +487,7 @@ for sec, v in blocks:
     # three.js coords of the eye and the heading at the panorama's centre column
     index[sec["id"]] = {"row": row, "seat": num, "eye": [round(x, 2), round(z + 1.15, 2), round(-y, 2)], "heading": [round(-x, 3), 0, round(y, 3)], "v": int(__import__("time").time())}
     rendered.append(sec["id"])
+    json.dump(index, open(index_path, "w"), indent=1)  # save per block so a cut-off run keeps its work
+    print(f"[seat-views] done {sec['id']} ({len(rendered)})", flush=True)
 json.dump(index, open(index_path, "w"), indent=1)
 result = {"rendered": rendered, "device": device, "seats": len(pts), "fans": len(fpts)}
