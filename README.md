@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/screens/home.webp" alt="Stadia home page: the next fixture, Comets vs Hawks, with a 3D model of the stadium" width="100%">
+  <img src="docs/screens/home.webp" alt="Zen home page: the next fixture, Comets vs Hawks, with a 3D model of the stadium" width="100%">
 </p>
 
-<h1 align="center">Stadia</h1>
+<h1 align="center">Zen</h1>
 
 <p align="center">
   <b>Pick your exact seat in a 3D stadium, see the view from it, then book.</b><br>
@@ -13,7 +13,7 @@
 
 ## What is this?
 
-Buying a stadium ticket usually means guessing from a flat map. Stadia shows you the real thing:
+Buying a stadium ticket usually means guessing from a flat map. Zen shows you the real thing:
 
 - **Fly into a 3D stadium** and look around it like a drone.
 - **Pick the exact seat** you want, not just a block.
@@ -55,8 +55,16 @@ Your tickets live in **My tickets**. Slide to show the gate code, or save it to 
 <p align="center">
   <img src="docs/screens/ticket-phone.webp" alt="Ticket on a phone: stadium picture, date, time, block, seat, barcode and a Show QR code slider" width="300">
   &nbsp;&nbsp;
-  <img src="docs/screens/home-phone.webp" alt="Stadia home page on a phone" width="300">
+  <img src="docs/screens/home-phone.webp" alt="Zen home page on a phone" width="300">
 </p>
+
+## Two looks
+
+Zen comes in **blue** and **dark**. Switch with the moon and sun button in the top bar; your choice is remembered.
+
+| Blue | Dark |
+| --- | --- |
+| <img src="docs/screens/fixtures.webp" alt="Fixtures in the blue theme" width="420"> | <img src="docs/screens/fixtures-dark.webp" alt="Fixtures in the dark theme" width="420"> |
 
 ## The stadiums
 
