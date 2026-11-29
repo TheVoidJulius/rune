@@ -20,7 +20,7 @@ Then open http://localhost:3000. With no environment variables set, seats, other
 | `npm run dev` | Start the dev server |
 | `npm run build` | Production build (also type-checks) |
 | `npm run start` | Serve the production build |
-| `node scripts/seed-supabase.mjs` | Regenerate `supabase/seed.sql` from `src/lib/events.ts` |
+| `node scripts/seed-supabase.mjs` | Regenerate `supabase/seed.sql` from `src/lib/events.ts` (imports `.ts` files directly, so it needs Node 22.18 or newer) |
 
 ## Environment
 
