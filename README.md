@@ -9,6 +9,10 @@
   Cricket, football and concerts. Built with Blender, Next.js and Three.js.
 </p>
 
+<p align="center">
+  <a href="https://zen-thevoidjulius.vercel.app"><b>▶ Try Zen live</b></a>
+</p>
+
 ---
 
 ## What is this?
@@ -79,6 +83,8 @@ Zen comes in **blue** and **dark**. Switch with the moon and sun button in the t
 Day matches are shown in late-afternoon sun. Evening matches are shown under floodlights.
 
 ## Try it on your computer
+
+Or skip the setup and use the live site: **https://zen-thevoidjulius.vercel.app**
 
 You need [Node.js](https://nodejs.org) 20 or newer.
 
