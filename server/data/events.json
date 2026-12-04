@@ -1,0 +1,128 @@
+[
+  {
+    "slug": "comets-vs-hawks",
+    "kind": "cricket",
+    "title": "Coastal Comets vs Highland Hawks",
+    "subtitle": "T20 League, match 14. Day/night game.",
+    "date": "2026-12-12T19:30:00+05:30",
+    "venueId": "riverside-oval",
+    "prices": {
+      "VIP": 13500,
+      "Premium": 4500,
+      "Gold": 2500,
+      "Silver": 1200,
+      "Bronze": 650
+    },
+    "demand": 0.58,
+    "block": "#ffd23f",
+    "headline": [
+      "Comets",
+      "vs Hawks"
+    ]
+  },
+  {
+    "slug": "test-day-1",
+    "kind": "cricket",
+    "title": "Second Test, Day 1",
+    "subtitle": "Coastal Comets vs Highland Hawks, first of five days.",
+    "date": "2026-12-20T09:30:00+05:30",
+    "venueId": "riverside-oval",
+    "prices": {
+      "VIP": 6600,
+      "Premium": 2200,
+      "Gold": 1400,
+      "Silver": 800,
+      "Bronze": 400
+    },
+    "demand": 0.31,
+    "block": "#8ee07a",
+    "headline": [
+      "Second Test",
+      "Day one"
+    ]
+  },
+  {
+    "slug": "neon-skyline-live",
+    "kind": "concert",
+    "title": "Neon Skyline",
+    "subtitle": "Stadium tour 2027. Doors open at 5 pm.",
+    "date": "2027-01-09T19:00:00+05:30",
+    "venueId": "riverside-oval",
+    "prices": {
+      "VIP": 23997,
+      "Premium": 7999,
+      "Gold": 4999,
+      "Silver": 2999,
+      "Bronze": 1499
+    },
+    "demand": 0.72,
+    "block": "#ff86c8",
+    "headline": [
+      "Neon",
+      "Skyline"
+    ]
+  },
+  {
+    "slug": "finals-night",
+    "kind": "cricket",
+    "title": "League Final",
+    "subtitle": "T20 League final. Day/night game.",
+    "date": "2027-01-24T19:30:00+05:30",
+    "venueId": "riverside-oval",
+    "prices": {
+      "VIP": 25500,
+      "Premium": 8500,
+      "Gold": 4500,
+      "Silver": 2200,
+      "Bronze": 1100
+    },
+    "demand": 0.84,
+    "block": "#ff5a36",
+    "headline": [
+      "League",
+      "Final"
+    ]
+  },
+  {
+    "slug": "derby-day",
+    "kind": "football",
+    "title": "City Derby",
+    "subtitle": "Harbour Park's first derby night. Kick-off 8 pm.",
+    "date": "2027-02-07T20:00:00+05:30",
+    "venueId": "harbour-park",
+    "prices": {
+      "VIP": 10500,
+      "Premium": 3500,
+      "Gold": 2000,
+      "Silver": 1000,
+      "Bronze": 500
+    },
+    "demand": 0.4,
+    "block": "#6ec8ff",
+    "headline": [
+      "City",
+      "Derby"
+    ]
+  },
+  {
+    "slug": "harbour-cup-semi",
+    "kind": "football",
+    "title": "Harbour Cup Semi-final",
+    "subtitle": "Late-afternoon kick-off at 4:30 pm.",
+    "date": "2027-01-17T16:30:00+05:30",
+    "venueId": "harbour-park",
+    "prices": {
+      "VIP": 11250,
+      "Premium": 3200,
+      "Gold": 1800,
+      "Silver": 900,
+      "Bronze": 450
+    },
+    "demand": 0.52,
+    "block": "#b79cff",
+    "headline": [
+      "Harbour Cup",
+      "Semi-final"
+    ]
+  }
+]
