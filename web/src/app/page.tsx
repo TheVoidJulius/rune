@@ -14,7 +14,6 @@ const PICKS = [
 ] as const;
 
 export default function Home() {
-  const next = EVENTS.filter((e) => !e.comingSoon).sort((a, b) => a.date.localeCompare(b.date))[0];
   const riverside = EVENTS.find((e) => e.venueId === "riverside-oval")!;
   const index = views as Record<string, { row: string; seat: number }>;
   const seats: HeroSeat[] = PICKS.map((p) => ({ ...p, row: index[p.block].row, seat: index[p.block].seat, price: riverside.prices[p.category] }));
@@ -23,7 +22,7 @@ export default function Home() {
     <>
       <SiteNav />
       <main className="flex-1">
-        <FixtureHero e={next} />
+        <FixtureHero />
         <EventBrowser />
         <SeatViewHero seats={seats} />
         <div className="h-28 md:h-20" />

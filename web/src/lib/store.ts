@@ -4,7 +4,7 @@ import type { Category, Venue } from "./venue";
 import type { EventItem } from "./events";
 import { AVAILABLE, HELD, MAX_SEATS, SOLD, findBestSeats, initialStatuses } from "./booking";
 import { presoldSeats } from "./seed";
-import { remoteEnabled, statusFor, type SeatRow, type Snapshot } from "./remote";
+import { remoteEnabled, type SeatChange, type Snapshot } from "./remote";
 
 /**
  * The dive: overview (aerial, stands) -> stand -> section (a block) -> closeup
@@ -50,10 +50,10 @@ interface BookingState {
   setFilter: (c: Category | null) => void;
   bestAvailable: (n: number, c: Category | null) => void;
   simulateTick: () => void;
-  /** Supabase: replace all statuses with a fresh load */
+  /** server: replace all statuses with a fresh load */
   applySnapshot: (snap: Snapshot) => void;
-  /** Supabase: one seat changed (row null = freed). mine = this buyer's holder hash */
-  applySeat: (index: number, row: SeatRow | null, mine: string) => void;
+  /** server: some seats were just held, sold or freed */
+  applySeats: (change: SeatChange) => void;
   setViewers: (n: number) => void;
   showToast: (text: string) => void;
   setCheckoutOpen: (open: boolean) => void;
@@ -88,7 +88,7 @@ export const useBooking = create<BookingState>((set, get) => ({
     set({
       venue,
       event,
-      // With Supabase the database has the same pre-sold seats; showing them
+      // The API works out the same pre-sold seats; showing them
       // straight away avoids an empty stadium while live states load.
       statuses: remoteEnabled ? presoldSeats(venue.sections, venue.rowOf, venue.count, event.id, event.demand) : initialStatuses(venue, event.id, event.demand),
       statusVersion: 1,
@@ -186,7 +186,7 @@ export const useBooking = create<BookingState>((set, get) => ({
     get().closeup(seats[Math.floor(seats.length / 2)]);
   },
 
-  // Expire other buyers' holds. Without Supabase, also fake live traffic:
+  // Expire other buyers' holds. Without the API, also fake live traffic:
   // other buyers hold seats and some of them buy.
   simulateTick: () => {
     const { venue, statuses, selected, statusVersion, viewers } = get();
@@ -231,24 +231,20 @@ export const useBooking = create<BookingState>((set, get) => ({
     if (keep.length < selected.length) get().showToast("Some of your seats were just taken by another fan");
   },
 
-  applySeat: (index, row, mine) => {
+  applySeats: ({ seats, status, heldUntil: until, mine }) => {
     const { venue, statuses, selected, statusVersion } = get();
-    if (!venue || index < 0 || index >= venue.count) return;
-    const st = row ? statusFor(row, mine) : AVAILABLE;
-    // a deleted row frees the seat unless it was sold before launch; the
-    // pre-sold bitmap never changes, so a sold seat stays sold
-    if (!row && statuses[index] === SOLD && !heldUntil.has(index)) return;
-    if (st === HELD) heldUntil.set(index, Date.parse(row!.held_until!));
-    else heldUntil.delete(index);
-    if (statuses[index] === st) return;
-    statuses[index] = st;
-    const patch: Partial<BookingState> = { statusVersion: statusVersion + 1 };
-    // (a seat you just bought comes back as sold with your own hash: no toast)
-    if (st !== AVAILABLE && selected.includes(index) && row?.holder_hash !== mine) {
-      patch.selected = selected.filter((i) => i !== index);
-      get().showToast("A seat you picked was just taken by another fan");
+    if (!venue) return;
+    // your own hold doesn't block you, so it still looks free to you
+    const st = status === "sold" ? SOLD : status === "held" && !mine ? HELD : AVAILABLE;
+    for (const i of seats) {
+      if (i >= venue.count) continue;
+      statuses[i] = st;
+      if (st === HELD && until) heldUntil.set(i, Date.parse(until));
+      else heldUntil.delete(i);
     }
-    set(patch);
+    const lost = !mine && st !== AVAILABLE && selected.some((i) => seats.includes(i));
+    set({ statusVersion: statusVersion + 1, ...(lost && { selected: selected.filter((i) => !seats.includes(i)) }) });
+    if (lost) get().showToast("A seat you picked was just taken by another fan");
   },
 
   setViewers: (n) => set({ viewers: Math.max(1, n) }),

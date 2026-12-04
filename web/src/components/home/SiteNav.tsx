@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AccountMenu from "@/components/account/AccountMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 
 /** Top bar on every page; on phones a floating pill nav sits at the bottom too. */
@@ -25,6 +26,7 @@ export default function SiteNav({ active = "home" }: { active?: "home" | "ticket
           </Link>
         </nav>
         <ThemeToggle />
+        <AccountMenu />
         </div>
       </header>
 

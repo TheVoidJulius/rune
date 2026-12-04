@@ -8,10 +8,13 @@ import { HOLD_MINUTES, newId, priceBreakdown, saveOrder, seatLabel, type Order }
 import { formatEventDate, inr } from "@/lib/events";
 import { confirmOrder, holdSeats, loadSeats, releaseSeats, remoteEnabled, startPayment, type PaymentProof } from "@/lib/remote";
 import { payWithRazorpay } from "@/lib/razorpay";
+import AuthForm from "@/components/account/AuthForm";
+import Field from "@/components/Field";
 import Money from "@/components/Money";
+import { useAccount } from "@/lib/account";
 import OrderTicket from "@/components/ticket/OrderTicket";
 
-type Step = "holding" | "details" | "starting" | "paying" | "confirming" | "done";
+type Step = "login" | "holding" | "details" | "starting" | "paying" | "confirming" | "done";
 
 export default function CheckoutSheet() {
   const open = useBooking((s) => s.checkoutOpen);
@@ -19,6 +22,10 @@ export default function CheckoutSheet() {
   const event = useBooking((s) => s.event)!;
   const selected = useBooking((s) => s.selected);
   const { setCheckoutOpen, markSold, showToast } = useBooking.getState();
+
+  const user = useAccount((s) => s.user);
+  const accountReady = useAccount((s) => s.ready);
+  const userId = user?.id;
 
   const [step, setStep] = useState<Step>("details");
   const [form, setForm] = useState({ name: "", email: "", phone: "" });
@@ -29,12 +36,14 @@ export default function CheckoutSheet() {
 
   // Before paint, so the form never flashes ahead of the server hold.
   useLayoutEffect(() => {
-    if (open) setStep(remoteEnabled ? "holding" : "details");
-  }, [open]);
+    if (open) setStep(!remoteEnabled ? "details" : accountReady && !userId ? "login" : "holding");
+  }, [open, accountReady, userId]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || (remoteEnabled && !userId)) return; // log in first
     setOrder(null);
+    const me = useAccount.getState().user;
+    if (me) setForm((f) => ({ ...f, name: f.name || me.name, email: f.email || me.email }));
     const start = Date.now();
     setNow(start);
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -42,7 +51,7 @@ export default function CheckoutSheet() {
       setDeadline(start + HOLD_MINUTES * 60_000);
       return () => clearInterval(t);
     }
-    // Supabase: hold the seats on the server before taking any details.
+    // Hold the seats on the server before taking any details.
     let alive = true;
     setDeadline(0);
     holdSeats(event.id, useBooking.getState().selected)
@@ -67,11 +76,11 @@ export default function CheckoutSheet() {
       alive = false;
       clearInterval(t);
     };
-  }, [open, event.id, venue.count, setCheckoutOpen, showToast]);
+  }, [open, userId, event.id, venue.count, setCheckoutOpen, showToast]);
 
   const left = Math.max(0, deadline - now);
   useEffect(() => {
-    if (open && deadline && left === 0 && step !== "done" && step !== "confirming") {
+    if (open && deadline && left === 0 && step !== "done" && step !== "confirming" && step !== "login") {
       setCheckoutOpen(false);
       if (remoteEnabled) releaseSeats(event.id).catch(() => {});
       showToast("Your hold expired. The seats were released.");
@@ -123,16 +132,11 @@ export default function CheckoutSheet() {
     }
   };
 
-  // Supabase: the server checks the payment and confirms the seats.
+  // The server checks the payment and confirms the seats.
   const finishRemote = async (proof: PaymentProof) => {
     setStep("confirming");
     try {
-      const o = await confirmOrder(
-        event.id,
-        seats.map((s) => ({ index: s.index, id: s.id, label: seatLabel(venue, s.index) })),
-        buyer(),
-        proof,
-      );
+      const o = await confirmOrder(event.id, buyer(), proof);
       setOrder(o);
       markSold(seats.map((s) => s.index));
       setStep("done");
@@ -172,7 +176,7 @@ export default function CheckoutSheet() {
   };
 
   const close = () => {
-    if (remoteEnabled && step !== "done") releaseSeats(event.id).catch(() => {});
+    if (remoteEnabled && step !== "done" && step !== "login" && step !== "confirming") releaseSeats(event.id).catch(() => {});
     setCheckoutOpen(false);
   };
   const mm = Math.floor(left / 60000);
@@ -200,7 +204,7 @@ export default function CheckoutSheet() {
                   {step === "done" ? "You're going" : "Checkout"}
                 </h2>
                 {step === "holding" && <p className="mt-1 text-sm text-dim">Holding your seats</p>}
-                {step !== "done" && step !== "holding" && (
+                {step !== "done" && step !== "holding" && step !== "login" && (
                   <p className={`mt-1 text-sm ${left < 120_000 ? "text-alert" : "text-dim"}`}>
                     Seats held for you for <span className="tabular font-semibold">{mm}:{ss}</span>
                   </p>
@@ -245,6 +249,14 @@ export default function CheckoutSheet() {
                     <Row label="You pay" value={<Money value={total} />} bold />
                   </dl>
 
+                  {step === "login" && (
+                    <div className="mt-7">
+                      <h3 className="signage text-3xl">Log in to book</h3>
+                      <p className="mb-4 mt-1 text-sm text-dim">Your seats stay picked while you do.</p>
+                      <AuthForm github={false} />
+                    </div>
+                  )}
+
                   {step === "details" && (
                     <form
                       className="mt-7 space-y-3"
@@ -279,7 +291,7 @@ export default function CheckoutSheet() {
               {step === "done" && order && (
                 <div>
                   <p className="text-sm text-dim">
-                    Order <span className="tabular font-semibold text-flood">{order.id}</span> is confirmed. Show a ticket&apos;s code at the gate; each seat has its own. You&apos;ll find them in My tickets on this browser.
+                    Order <span className="tabular font-semibold text-flood">{order.id}</span> is confirmed. Show a ticket&apos;s code at the gate; each seat has its own. You&apos;ll find them in My tickets{remoteEnabled ? "" : " on this browser"}.
                   </p>
                   <div className="mt-6 space-y-8 [--notch:var(--color-stand)]">
                     {order.seats.map((s) => (
@@ -305,23 +317,6 @@ function Row({ label, value, bold }: { label: string; value: React.ReactNode; bo
       <dt>{label}</dt>
       <dd className={`tabular ${bold ? "signage text-2xl font-extrabold" : ""}`}>{value}</dd>
     </div>
-  );
-}
-
-function Field(props: { label: string; value: string; onChange: (v: string) => void; error?: string; type?: string; autoComplete?: string }) {
-  return (
-    <label className="block">
-      <span className="text-xs text-dim">{props.label}</span>
-      <input
-        type={props.type ?? "text"}
-        value={props.value}
-        autoComplete={props.autoComplete}
-        aria-invalid={Boolean(props.error)}
-        onChange={(e) => props.onChange(e.target.value)}
-        className={`mt-1 w-full rounded-[10px] border bg-night px-3.5 py-2.5 text-sm outline-none transition-colors ${props.error ? "border-alert" : "border-line focus:border-dim"}`}
-      />
-      {props.error && <span className="mt-1 block text-xs text-alert">{props.error}</span>}
-    </label>
   );
 }
 

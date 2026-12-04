@@ -19,9 +19,10 @@ export interface EventItem {
   /** the matchup set big, two lines: e.g. ["Comets", "vs Hawks"] */
   headline: [string, string];
   comingSoon?: boolean;
+  status?: "published" | "cancelled"; // from the API
 }
 
-// Fictional teams and artists: replace with real data from the database later.
+// Fictional teams and artists. The API is seeded with the same list (server/data/events.json).
 export const EVENTS: EventItem[] = [
   {
     id: "comets-vs-hawks",
@@ -142,6 +143,6 @@ export function lightingFor(e: EventItem): "day" | "night" {
 }
 
 /** Stadium cut-out rendered in Blender, used as the fixture's art. */
-export function artFor(e: EventItem) {
+export function artFor(e: { venueId: VenueId }) {
   return `/art/${e.venueId}.webp`;
 }

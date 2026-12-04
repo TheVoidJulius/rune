@@ -1,6 +1,6 @@
 // Which seats were sold before the app went live, seeded per event so every
-// visitor (and the database seed) sees the same stadium.
-// Type-only imports keep this file runnable by plain Node (scripts/seed-supabase.mjs).
+// visitor (and the API) sees the same stadium.
+// Type-only imports keep this file runnable by plain Node (server/test compares it with the API).
 import type { Category } from "./venue";
 
 export interface SeedSection {

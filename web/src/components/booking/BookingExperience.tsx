@@ -3,10 +3,11 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { getEvent, formatEventDate } from "@/lib/events";
+import { getEvent, formatEventDate, type EventItem } from "@/lib/events";
 import { loadVenue } from "@/lib/venue";
 import { useBooking } from "@/lib/store";
-import { holderHash, loadSeats, remoteEnabled, subscribe } from "@/lib/remote";
+import { useAccount } from "@/lib/account";
+import { loadEvent, loadSeats, remoteEnabled, subscribe } from "@/lib/remote";
 import StandPicker from "./StandPicker";
 import Cart from "./Cart";
 import Tooltip from "./Tooltip";
@@ -18,8 +19,43 @@ import ThemeToggle from "@/components/ThemeToggle";
 const Stadium3D = dynamic(() => import("@/components/stadium/Stadium3D"), { ssr: false });
 
 export default function BookingExperience({ eventId }: { eventId: string }) {
-  const event = getEvent(eventId)!;
-  const ready = useBooking((s) => s.venue !== null && s.event?.id === eventId);
+  const [event, setEvent] = useState<EventItem | null>(remoteEnabled ? null : getEvent(eventId)!);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!remoteEnabled) return;
+    let alive = true;
+    useAccount.getState().init();
+    loadEvent(eventId).then(
+      (e) => {
+        if (!alive) return;
+        if (e.status === "cancelled") setError("This event was cancelled.");
+        else if (Date.parse(e.date) <= Date.now()) setError("This event has already started.");
+        else setEvent(e);
+      },
+      (e: Error) => alive && setError(e.message),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [eventId]);
+
+  if (event) return <EventBooking event={event} />;
+  return (
+    <main className="fixed inset-0 grid place-items-center bg-night px-6 text-center text-flood">
+      {error ? (
+        <div>
+          <p role="alert">{error}</p>
+          <Link href="/#fixtures" className="btn-go mt-6">See other fixtures</Link>
+        </div>
+      ) : (
+        <p role="status" className="text-dim">Finding your event</p>
+      )}
+    </main>
+  );
+}
+
+function EventBooking({ event }: { event: EventItem }) {
+  const ready = useBooking((s) => s.venue !== null && s.event === event);
   const [error, setError] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
 
@@ -39,23 +75,18 @@ export default function BookingExperience({ eventId }: { eventId: string }) {
     return () => clearInterval(t);
   }, [ready]);
 
-  // Supabase: load live seat states, then follow changes as they happen.
+  // With the API: load the seats on every (re)connection, then follow changes as they happen.
   useEffect(() => {
     if (!ready || !remoteEnabled) return;
     let alive = true;
-    let unsubscribe = () => {};
-    const st = useBooking.getState();
-    holderHash().then((mine) => {
-      if (!alive) return;
-      // subscribe first so nothing that changes during the load is missed
-      unsubscribe = subscribe(
-        event.id,
-        (i, row) => useBooking.getState().applySeat(i, row, mine),
-        (n) => useBooking.getState().setViewers(n),
-      );
-      loadSeats(event.id, st.venue!.count)
-        .then((snap) => alive && useBooking.getState().applySnapshot(snap))
-        .catch((e: Error) => alive && useBooking.getState().showToast(e.message));
+    const store = useBooking.getState();
+    const unsubscribe = subscribe(event.id, {
+      seats: store.applySeats,
+      viewers: store.setViewers,
+      join: () =>
+        loadSeats(event.id, store.venue!.count)
+          .then((snap) => alive && store.applySnapshot(snap))
+          .catch((e: Error) => alive && store.showToast(e.message)),
     });
     return () => {
       alive = false;

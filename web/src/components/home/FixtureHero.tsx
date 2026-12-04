@@ -4,11 +4,16 @@
 // of the card, and one way in.
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { artFor, formatEventDate, inr, type EventItem } from "@/lib/events";
+import { artFor, formatEventDate, inr } from "@/lib/events";
+import { useEvents } from "@/lib/useEvents";
 
-export default function FixtureHero({ e }: { e: EventItem }) {
-  const d = formatEventDate(e.date);
+export default function FixtureHero() {
   const reduce = useReducedMotion();
+  const e = useEvents()
+    .filter((x) => !x.comingSoon)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (!e) return null;
+  const d = formatEventDate(e.date);
   const from = Math.min(...Object.entries(e.prices).filter(([c]) => c !== "VIP").map(([, p]) => p));
 
   return (

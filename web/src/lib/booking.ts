@@ -1,7 +1,7 @@
-// Booking rules shared by both backends, plus the local stand-in used when
-// Supabase isn't configured (purchases live in localStorage). The Supabase
-// backend is in ./remote.ts.
-import type { Category, Venue } from "./venue";
+// Booking rules for the site, plus the demo mode used when no API address is
+// set (purchases live in localStorage). The real backend is ../server, called
+// from ./remote.ts.
+import type { Category, Venue, VenueId } from "./venue";
 import { seatInfo } from "./venue";
 import { presoldSeats } from "./seed";
 
@@ -67,6 +67,8 @@ export interface OrderSeat {
   label: string;
   category: Category;
   price: number;
+  /** when this ticket was used at the gate */
+  checkedInAt?: string | null;
 }
 
 export interface Order {
@@ -84,6 +86,11 @@ export interface Order {
   phone: string;
   paymentRef: string;
   createdAt: string;
+  // from the API only
+  venueId?: VenueId;
+  eventBlock?: string;
+  status?: "confirmed" | "cancelled";
+  refund?: "none" | "simulated" | "refunded" | "failed";
 }
 
 const ORDERS_KEY = "tix.orders.v1";

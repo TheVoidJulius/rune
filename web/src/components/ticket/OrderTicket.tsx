@@ -36,8 +36,8 @@ export default function OrderTicket({ order, seat }: { order: Order; seat: Order
   return (
     <>
       <PaperTicket
-        art={event ? artFor(event) : "/art/riverside-oval.webp"}
-        artBg={event?.block ?? "#ffd23f"}
+        art={artFor({ venueId: order.venueId ?? event?.venueId ?? "riverside-oval" })}
+        artBg={order.eventBlock ?? event?.block ?? "#ffd23f"}
         title={order.eventTitle}
         subtitle={p ? `${order.venue}, ${p.stand}` : order.venue}
         fields={[

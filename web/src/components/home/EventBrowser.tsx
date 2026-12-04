@@ -3,7 +3,8 @@
 // breaking out of the card, and the matchup set huge.
 import Link from "next/link";
 import { useState } from "react";
-import { EVENTS, artFor, formatEventDate, inr, type EventItem, type EventKind } from "@/lib/events";
+import { artFor, formatEventDate, inr, type EventItem, type EventKind } from "@/lib/events";
+import { useEvents } from "@/lib/useEvents";
 
 const FILTERS: { key: EventKind | "all"; label: string; icon: React.ReactNode; tint: string }[] = [
   { key: "all", label: "Everything", tint: "#d7f75b", icon: <path d="M4 12h16M12 4v16" /> },
@@ -46,7 +47,8 @@ export default function EventBrowser() {
   const [filter, setFilter] = useState<EventKind | "all">("all");
   const [q, setQ] = useState("");
   const query = q.trim().toLowerCase();
-  const list = EVENTS.filter(
+  const events = useEvents();
+  const list = events.filter(
     (e) => (filter === "all" || e.kind === filter) && (!query || `${e.title} ${e.subtitle} ${e.venue} ${e.city}`.toLowerCase().includes(query)),
   );
 
