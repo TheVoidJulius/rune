@@ -1,0 +1,36 @@
+# Deploys the API on Render: New > Blueprint, then choose this repository.
+services:
+  - type: web
+    name: zen-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        value: https://zen-thevoidjulius.vercel.app
+      - key: ALLOW_SIMULATED_PAYMENTS
+        value: "true"
+      # Render asks for these when you create the service
+      - key: SERVER_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false

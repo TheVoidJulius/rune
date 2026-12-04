@@ -15,7 +15,7 @@ Everything behind the scenes: how the stadiums are made, how the seat views are 
 | `web/public/views/` | Seat-view panoramas: cricket night in `views/`, cricket day in `views/day/`, football in `views/harbour-park/<day or night>/` |
 | `web/public/art/` | Stadium cut-outs (rendered in Cycles) used on the home page and tickets |
 | `web/` | Next.js 16 app: React Three Fiber, Tailwind, Framer Motion, Zustand |
-| `web/supabase/` | Database migrations and seed data |
+| `server/` | Express API: MongoDB, login, bookings, emails, Socket.IO |
 
 ## Run the app
 
@@ -25,7 +25,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Without Supabase settings the app runs fully offline (see [Booking backend](#booking-backend-supabase)).
+Open http://localhost:3000. Without `NEXT_PUBLIC_API_URL` the site runs as a demo in the browser (see [Booking backend](#booking-backend)).
 
 `/dev/tickets` shows sample tickets for design review. It only exists in development.
 
@@ -67,18 +67,30 @@ Render from the command line (Blender doesn't need to be open). Run the matching
 
 Add `RES=(3072, 1536); SAMPLES=64;` before `exec` for a faster, lighter set. On a GTX 1650 a full-quality panorama takes about 6 minutes.
 
-## Booking backend (Supabase)
+## Booking backend
 
-With `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `web/.env.local` (see `web/.env.example`), bookings go through Supabase:
+The API is in `server/`. [API.md](API.md) lists its routes, and [VIVA.md](VIVA.md) explains the code.
 
-- **Seats:** each event stores a bitmap of seats sold before launch, plus one `seat_states` row per seat that is held or sold. Browsers follow changes live over Supabase Realtime, and Realtime presence gives the "people choosing seats" count.
-- **Holds:** opening checkout calls `hold_seats`, which locks the seats for 10 minutes. The seat's primary key decides who gets it when two buyers race. Closing checkout or letting the timer run out releases them.
-- **Payments:** `POST /api/checkout/order` prices your held seats in the database (`quote_hold`) and creates a Razorpay order for that amount. After you pay, `POST /api/checkout/confirm` checks Razorpay's signature, fetches the payment to make sure it's captured, and only then calls `confirm_order`. If confirming fails after the money was taken (say the hold ran out mid-payment), it refunds the payment. Each payment can be used for one order only.
-- **Server key:** `confirm_order` and `quote_hold` only run with the server's `CHECKOUT_SERVER_KEY`, which must equal the Supabase Vault secret `checkout_server_key`, so browsers can't confirm seats without paying. Without Razorpay keys, development uses a simulated payment screen instead.
-- **Who you are:** each browser keeps a random holder token. The database only stores its sha256, so the public seat feed can't be used to buy someone else's held seats. My tickets reads orders through `my_orders` with that token.
+Start the API with its own local MongoDB and demo accounts (the first run downloads MongoDB, about 800 MB):
 
-Setup, once per Supabase project: put a random `CHECKOUT_SERVER_KEY` in `web/.env.local` and store the same value in Vault (`select vault.create_secret('<key>', 'checkout_server_key');` in the SQL editor). For payments, add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` from Razorpay's dashboard (API Keys, test mode).
+```powershell
+cd server
+npm install
+npm run dev:local
+```
 
-Browsers can only read venues, events and seat states. Every write goes through those functions (`web/supabase/migrations/`). To load a new or changed event, run `node web/scripts/seed-supabase.mjs` and then run `web/supabase/seed.sql` in the Supabase SQL editor.
+Then put `NEXT_PUBLIC_API_URL=http://localhost:4000` in `web/.env.local` and start the site. Without it, the site simulates everything in the browser.
 
-Without the two env vars, `web/src/lib/booking.ts` keeps everything local: availability is seeded per event, other buyers are simulated, and orders are saved in localStorage.
+To use your own MongoDB, copy `server/.env.example` to `server/.env`, fill in `MONGODB_URI`, `JWT_SECRET` and `SEED_PASSWORD`, then run `npm run seed` once and `npm run dev`. Without SMTP settings, emails are saved in `server/.mail`.
+
+Tests: `npm test` runs everything against a temporary MongoDB. `npm run test:no-db` runs the part that needs no database.
+
+## Deploy
+
+1. **MongoDB Atlas:** make a free cluster and a database user, and allow access from anywhere (Render's free plan has no fixed address). Copy the connection string.
+2. **Render:** New > Blueprint > this repository. It reads `render.yaml` and asks for the secrets. `SERVER_URL` is the service's own address, such as `https://zen-api.onrender.com`.
+3. **Demo data:** put the Atlas string and a `SEED_PASSWORD` in `server/.env` on your computer and run `npm run seed`.
+4. **GitHub login:** make an OAuth app with the callback `<SERVER_URL>/api/auth/github/callback` and put its id and secret in Render.
+5. **Vercel:** add `NEXT_PUBLIC_API_URL` with the Render address and redeploy.
+
+Render's free servers sleep when nobody visits, so the first request can take about a minute. Open the site before a demonstration.

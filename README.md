@@ -96,22 +96,31 @@ npm run dev
 
 Then open **http://localhost:3000**.
 
-It works straight away with no setup: seats, other buyers and payments are simulated in your browser. To use a real database and test payments, see the [developer guide](docs/DEVELOPMENT.md#booking-backend-supabase).
+It works straight away with no setup: seats, other buyers and payments are simulated in your browser. To run it with the real server and database, see the [developer guide](docs/DEVELOPMENT.md#booking-backend).
+
+## What you can do
+
+- **Fans:** sign up or log in, search events, pick exact seats in 3D, book, get an email, cancel for a refund.
+- **Organizers:** add and edit events, see sales and attendees, check tickets in at the gate, call an event off.
+- **Admins:** manage every event and change people's roles.
+- **Everyone, live:** seats turn grey the moment somebody else takes them.
+
+These need the server. The simple demo covers picking seats and booking.
 
 ## What's inside
 
 ```
 blender/   scripts that build both stadiums and render the seat views
-web/       the website (Next.js)
+web/       the website (React, Next.js)
+server/    the API (Node.js, Express, MongoDB)
 docs/      screenshots and the developer guide
 ```
 
-**Built with:** Blender (modelling and Cycles renders), Next.js, React Three Fiber, Tailwind CSS, Framer Motion, Supabase (live seats and orders) and Razorpay (test payments).
+**Built with:** React and Next.js, React Three Fiber, Tailwind CSS, Node.js, Express, MongoDB with Mongoose, JWT and bcrypt, Socket.IO, Nodemailer, Razorpay (test payments) and Blender.
 
-Want the details, like how the stadiums are generated, how seat views are rendered or how seat holds work? Read the **[developer guide](docs/DEVELOPMENT.md)**.
+Want the details, like how the stadiums are generated, how seat views are rendered or how seat holds work? Read the **[developer guide](docs/DEVELOPMENT.md)**, the **[API guide](docs/API.md)** and **[how the backend works](docs/VIVA.md)**.
 
 ## Coming next
 
 - Seat views for every Harbour Park block, day and night (only a few are rendered so far)
-- Sign in, so your tickets follow you to any device
 - A concert arena
