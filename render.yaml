@@ -15,7 +15,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CLIENT_URL
-        value: https://zen-thevoidjulius.vercel.app
+        value: https://zen-thevoidjulius.vercel.app,https://zen-theta-six.vercel.app
       - key: ALLOW_SIMULATED_PAYMENTS
         value: "true"
       # Free Render servers block the usual email ports (25, 465, 587). Brevo also accepts 2525.
