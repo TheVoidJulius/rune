@@ -5,7 +5,8 @@ import { existsSync } from "node:fs";
 const envFile = new URL("../../.env", import.meta.url);
 if (existsSync(envFile) && process.env.NODE_ENV !== "test") process.loadEnvFile(envFile);
 
-const e = process.env;
+// Values pasted into a hosting dashboard often bring a space or line break along, so trim them.
+const e = Object.fromEntries(Object.entries(process.env).map(([key, value]) => [key, value.trim()]));
 const production = e.NODE_ENV === "production";
 
 // Render tells the server its own public address.
