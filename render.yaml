@@ -4,6 +4,7 @@ services:
     name: zen-api
     runtime: node
     plan: free
+    region: singapore # same place as the Atlas cluster
     rootDir: server
     buildCommand: npm ci --omit=dev
     startCommand: npm start
