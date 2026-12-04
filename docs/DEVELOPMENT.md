@@ -88,9 +88,10 @@ Tests: `npm test` runs everything against a temporary MongoDB. `npm run test:no-
 ## Deploy
 
 1. **MongoDB Atlas:** make a free cluster and a database user, and allow access from anywhere (Render's free plan has no fixed address). Copy the connection string.
-2. **Render:** New > Blueprint > this repository. It reads `render.yaml` and asks for the secrets. `SERVER_URL` is the service's own address, such as `https://zen-api.onrender.com`.
+2. **Render:** New > Blueprint > this repository. It reads `render.yaml` and asks for `MONGODB_URI`.
 3. **Demo data:** put the Atlas string and a `SEED_PASSWORD` in `server/.env` on your computer and run `npm run seed`.
-4. **GitHub login:** make an OAuth app with the callback `<SERVER_URL>/api/auth/github/callback` and put its id and secret in Render.
-5. **Vercel:** add `NEXT_PUBLIC_API_URL` with the Render address and redeploy.
+4. **GitHub login:** make an OAuth app with the callback `<API address>/api/auth/github/callback`, then add `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` under Environment in Render.
+5. **Email:** make a free Brevo account and an SMTP key, then add `SMTP_HOST` (`smtp-relay.brevo.com`), `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` in Render. Free Render servers block ports 25, 465 and 587, so `render.yaml` uses 2525.
+6. **Vercel:** add `NEXT_PUBLIC_API_URL` with the Render address and redeploy.
 
 Render's free servers sleep when nobody visits, so the first request can take about a minute. Open the site before a demonstration.

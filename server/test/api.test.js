@@ -79,9 +79,10 @@ before(async () => {
 
 after(async () => {
   for (const s of sockets) s.disconnect();
-  await app.io.close();
+  // if `before` failed, some of these never started
+  await app?.io.close();
   await mongoose.disconnect();
-  await mongo.stop();
+  await mongo?.stop();
 });
 
 test("signup checks its input and never makes admins", async () => {

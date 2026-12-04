@@ -5,7 +5,7 @@ import nodemailer from "nodemailer";
 import { env } from "../config/env.js";
 
 const { host, port, user, pass } = env.smtp;
-const transport = host ? nodemailer.createTransport({ host, port, secure: port === 465, auth: user ? { user, pass } : undefined }) : null;
+const transport = host ? nodemailer.createTransport({ host, port, secure: port === 465, requireTLS: env.production, auth: user ? { user, pass } : undefined }) : null;
 const outbox = new URL("../../.mail/", import.meta.url);
 
 /** Tests read this instead of sending anything. */

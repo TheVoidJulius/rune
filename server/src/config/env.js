@@ -8,8 +8,12 @@ if (existsSync(envFile) && process.env.NODE_ENV !== "test") process.loadEnvFile(
 const e = process.env;
 const production = e.NODE_ENV === "production";
 
+// Render tells the server its own public address.
+const serverUrl = e.SERVER_URL || e.RENDER_EXTERNAL_URL;
+
 if (production) {
-  for (const key of ["MONGODB_URI", "JWT_SECRET", "CLIENT_URL", "SERVER_URL"]) {
+  if (!serverUrl) throw new Error("SERVER_URL must be set in production");
+  for (const key of ["MONGODB_URI", "JWT_SECRET", "CLIENT_URL"]) {
     if (!e[key]) throw new Error(`${key} must be set in production`);
   }
   if (e.JWT_SECRET.length < 32) throw new Error("JWT_SECRET must be at least 32 characters");
@@ -27,7 +31,7 @@ export const env = {
   jwtSecret: e.JWT_SECRET || randomBytes(48).toString("hex"),
   clientUrls,
   clientUrl: clientUrls[0],
-  serverUrl: trim(e.SERVER_URL || `http://localhost:${Number(e.PORT) || 4000}`),
+  serverUrl: trim(serverUrl || `http://localhost:${Number(e.PORT) || 4000}`),
   github: { id: e.GITHUB_CLIENT_ID, secret: e.GITHUB_CLIENT_SECRET },
   smtp: { host: e.SMTP_HOST, port: Number(e.SMTP_PORT) || 587, user: e.SMTP_USER, pass: e.SMTP_PASS },
   mailFrom: e.MAIL_FROM || "Zen Tickets <tickets@example.com>",
