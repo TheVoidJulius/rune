@@ -84,7 +84,7 @@ Day matches are shown in late-afternoon sun. Evening matches are shown under flo
 
 ## Try it on your computer
 
-Or skip the setup and use the live site: **https://zen-thevoidjulius.vercel.app**
+Or skip the setup and use the live site, which has real accounts and live seats: **https://zen-thevoidjulius.vercel.app**. Payments are simulated, so no money moves. The server sleeps when nobody visits, so the first load can take a minute.
 
 You need [Node.js](https://nodejs.org) 20 or newer.
 
@@ -96,7 +96,7 @@ npm run dev
 
 Then open **http://localhost:3000**.
 
-It works straight away with no setup: seats, other buyers and payments are simulated in your browser. To run it with the real server and database, see the [developer guide](docs/DEVELOPMENT.md#booking-backend).
+This starts the simple demo, where seats, other buyers and payments are simulated in your browser. To run it with the real server and database, see the [developer guide](docs/DEVELOPMENT.md#booking-backend).
 
 ## What you can do
 
@@ -105,7 +105,13 @@ It works straight away with no setup: seats, other buyers and payments are simul
 - **Admins:** manage every event and change people's roles.
 - **Everyone, live:** seats turn grey the moment somebody else takes them.
 
-These need the server. The simple demo covers picking seats and booking.
+| Run your events | Check tickets in |
+| --- | --- |
+| <img src="docs/evidence/organizer-dashboard.webp" alt="Organizer dashboard with sales for each event" width="420"> | <img src="docs/evidence/gate-check-in.webp" alt="Attendee list with a ticket just checked in" width="420"> |
+
+The live site has all of this. The simple demo on your computer only covers picking seats and booking.
+
+More screenshots, matched to the capstone brief, are on the **[evidence page](docs/EVIDENCE.md)**.
 
 ## What's inside
 

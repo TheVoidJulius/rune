@@ -204,7 +204,7 @@ function Toast() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
           role="status"
-          className="panel absolute left-1/2 top-24 z-40 max-w-[calc(100vw-2rem)] -translate-x-1/2 px-4 py-2.5 text-sm"
+          className="panel absolute left-1/2 top-44 z-40 max-w-[calc(100vw-2rem)] -translate-x-1/2 px-4 py-2.5 text-sm"
         >
           {visible.text}
         </motion.div>
