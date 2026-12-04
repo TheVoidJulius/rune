@@ -9,7 +9,7 @@ import Attendees from "./Attendees";
 import EventForm from "./EventForm";
 import People from "./People";
 
-export type ManagedEvent = EventItem & { capacity: number; bookings: number; tickets: number; revenue: number };
+export type ManagedEvent = EventItem & { capacity: number; bookings: number; tickets: number; revenue: number; deletable: boolean };
 type View = { name: "list" } | { name: "form"; event?: ManagedEvent } | { name: "attendees"; event: ManagedEvent } | { name: "people" };
 
 export default function Dashboard() {
@@ -29,7 +29,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <SiteNav />
+      <SiteNav active="other" />
       <main className="mx-auto w-full max-w-[1240px] flex-1 px-5 pb-32 pt-8 md:px-8 md:pt-12">{content}</main>
     </>
   );
@@ -80,7 +80,7 @@ function EventRow({ e, go, reload }: { e: ManagedEvent; go: (v: View) => void; r
   const [error, setError] = useState("");
   const d = formatEventDate(e.date);
   const live = e.status === "published";
-  const deletable = e.bookings === 0;
+  const deletable = e.deletable;
 
   const remove = async () => {
     setBusy(true);

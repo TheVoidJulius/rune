@@ -11,11 +11,13 @@ export async function dashboard(req, res) {
     { $match: { event: { $in: events.map((e) => e._id) }, status: "confirmed" } },
     { $group: { _id: "$event", bookings: { $sum: 1 }, tickets: { $sum: { $size: "$seats" } }, revenue: { $sum: "$subtotal" } } },
   ]);
+  // An event that was ever booked, even if the booking was cancelled, can't be deleted.
+  const booked = new Set((await Booking.distinct("event", { event: { $in: events.map((e) => e._id) } })).map(String));
   const byEvent = new Map(totals.map((t) => [String(t._id), t]));
   res.json({
     events: events.map((e) => {
       const t = byEvent.get(e.id);
-      return { ...e.toClient(), capacity: getVenue(e.venueId).count, bookings: t?.bookings ?? 0, tickets: t?.tickets ?? 0, revenue: t?.revenue ?? 0 };
+      return { ...e.toClient(), capacity: getVenue(e.venueId).count, bookings: t?.bookings ?? 0, tickets: t?.tickets ?? 0, revenue: t?.revenue ?? 0, deletable: !booked.has(e.id) };
     }),
   });
 }

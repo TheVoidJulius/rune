@@ -21,7 +21,7 @@ export default function AccountPage({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <>
-      <SiteNav />
+      <SiteNav active="other" />
       <main className="mx-auto w-full max-w-[420px] flex-1 px-5 pb-32 pt-10 md:pt-16">
         <h1 className="signage text-[4.5rem]">{mode === "login" ? "Log in" : "Join Zen"}</h1>
         <div className="mt-8">

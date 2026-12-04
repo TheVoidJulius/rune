@@ -3,7 +3,7 @@ import AccountMenu from "@/components/account/AccountMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 
 /** Top bar on every page; on phones a floating pill nav sits at the bottom too. */
-export default function SiteNav({ active = "home" }: { active?: "home" | "tickets" }) {
+export default function SiteNav({ active = "home" }: { active?: "home" | "tickets" | "other" }) {
   return (
     <>
       <header className="relative z-20 mx-auto flex w-full max-w-[1240px] items-center justify-between px-5 pb-2 pt-5 md:px-8">

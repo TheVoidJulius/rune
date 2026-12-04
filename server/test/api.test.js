@@ -245,7 +245,7 @@ test("gate check-in works once per ticket, and a used ticket can't be refunded",
 
 test("dashboard totals count confirmed bookings only", async () => {
   const row = (await call("GET", "/organizer/events", { as: "promoter" })).body.events.find((e) => e.id === "race-night");
-  assert.deepEqual([row.bookings, row.tickets, row.capacity], [2, 3, 40200]);
+  assert.deepEqual([row.bookings, row.tickets, row.capacity, row.deletable], [2, 3, 40200, false]);
   assert.equal((await call("GET", "/organizer/events", { as: "promoter" })).body.events.some((e) => e.id === "derby-day"), false);
   assert.equal((await call("GET", "/organizer/events", { as: "admin" })).body.events.some((e) => e.id === "derby-day"), true);
 });
@@ -259,6 +259,17 @@ test("calling off an event refunds everyone and closes sales", async () => {
   assert.equal((await call("GET", "/events")).body.events.some((e) => e.id === "race-night"), false);
   await until(() => testInbox.filter((m) => m.subject === "Cancelled: Race Night").length >= 3);
   assert.equal((await call("POST", "/events/race-night/cancel", { as: "promoter" })).status, 409);
+});
+
+test("an event with only a cancelled booking can't be deleted, but can be called off", async () => {
+  const slug = (await call("POST", "/events", { as: "promoter", body: newEvent("Short Lived") })).body.event.id;
+  const row = async () => (await call("GET", "/organizer/events", { as: "promoter" })).body.events.find((e) => e.id === slug);
+  assert.equal((await row()).deletable, true);
+  const { body } = await book("fan", slug, [10]);
+  await call("POST", `/bookings/${body.booking.id}/cancel`, { as: "fan" });
+  assert.deepEqual([(await row()).bookings, (await row()).deletable], [0, false]);
+  assert.equal((await call("DELETE", `/events/${slug}`, { as: "promoter" })).status, 409);
+  assert.equal((await call("POST", `/events/${slug}/cancel`, { as: "promoter" })).status, 200);
 });
 
 test("admins change roles, but not their own", async () => {
