@@ -156,14 +156,14 @@ function Hero({ event }: { event: EventItem }) {
               {shown ? (
                 <motion.div key={shown.id} initial={{ opacity: 0, y: reduce ? 0 : 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="flex items-center justify-between gap-4 max-sm:flex-col max-sm:items-stretch max-sm:gap-3">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2.5">
-                      <span className="signage truncate text-[2rem]">{blockName}</span>
-                      <span className="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold text-ink" style={{ background: CATEGORY_COLOR[shown.category] }}>
+                    <p className="signage truncate text-[2rem]">{blockName}</p>
+                    <p className="mt-0.5 flex items-center gap-2 text-sm text-dim">
+                      <span className="shrink-0 rounded-full px-2 py-px text-xs font-bold text-ink" style={{ background: CATEGORY_COLOR[shown.category] }}>
                         {shown.category}
                       </span>
-                    </p>
-                    <p className="truncate text-sm text-dim">
-                      {shown.stand}, {shown.tier.toLowerCase()}
+                      <span className="truncate">
+                        {shown.stand}, {shown.tier.toLowerCase()}
+                      </span>
                     </p>
                   </div>
                   <Link

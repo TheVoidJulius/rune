@@ -36,7 +36,7 @@ Admins see everyone and can change roles:
 
 | Create an event | Manage events and see sales |
 | --- | --- |
-| <img src="evidence/create-event.webp" alt="New event form" width="420"> | <img src="evidence/organizer-dashboard.webp" alt="Organizer dashboard with tickets sold and money taken" width="420"> |
+| <img src="evidence/create-event.webp" alt="New event form, with a live preview of how the event will look on the fixtures board" width="420"> | <img src="evidence/organizer-dashboard.webp" alt="Organizer dashboard: events as a board, each with a bar of seats sold and the money taken" width="420"> |
 
 | Seats are held for 10 minutes at checkout | Booking confirmed |
 | --- | --- |

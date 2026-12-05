@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screens/home.webp" alt="Zen home page: the next fixture, Comets vs Hawks, with a 3D model of the stadium" width="100%">
+  <img src="docs/screens/home.webp" alt="Zen home page: the view from a seat fills the screen, with Comets vs Hawks, a countdown to the start and a clickable plan of the stadium" width="100%">
 </p>
 
 <h1 align="center">Zen</h1>
@@ -30,9 +30,9 @@ Both stadiums, every seat and every seat view were made in Blender.
 
 ### 1. Pick a match
 
-Every fixture has its own colour and its own stadium. Tap one to start.
+Point at a block on the stadium plan and the whole screen becomes the view from it. Every fixture has its own colour on the board below.
 
-<img src="docs/screens/fixtures.webp" alt="Fixture cards in yellow, green, pink and other colours, each with a stadium breaking out of the top" width="100%">
+<img src="docs/screens/fixtures.webp" alt="The fixtures board: one row per match, with the row under the pointer filled pink and its stadium sliding in" width="100%">
 
 ### 2. Fly into the stadium
 
@@ -48,9 +48,9 @@ The camera drops down to your seat and shows it on a ticket: row, seat, gate, pr
 
 ### 4. See your view
 
-Every block at Riverside Oval has a 360° view rendered in Blender (Harbour Park's are on the way). Drag to look around before you decide.
+Every block at Riverside Oval has a 360° view rendered in Blender, and you can see any of them straight from the home page. Drag to look around before you decide.
 
-<img src="docs/screens/seat-view.webp" alt="360 degree view from a seat looking across the pitch" width="100%">
+<img src="docs/screens/seat-view.webp" alt="The home page after pointing at block U9: the screen shows the view from that upper-tier block" width="100%">
 
 ### 5. Show your ticket at the gate
 
@@ -59,7 +59,7 @@ Your tickets live in **My tickets**. Slide to show the gate code, or save it to 
 <p align="center">
   <img src="docs/screens/ticket-phone.webp" alt="Ticket on a phone: stadium picture, date, time, block, seat, barcode and a Show QR code slider" width="300">
   &nbsp;&nbsp;
-  <img src="docs/screens/home-phone.webp" alt="Zen home page on a phone" width="300">
+  <img src="docs/screens/home-phone.webp" alt="Zen home page on a phone, with the countdown and the button to pick a seat in the chosen block" width="300">
 </p>
 
 ## Two looks
@@ -68,7 +68,7 @@ Zen comes in **blue** and **dark**. Switch with the moon and sun button in the t
 
 | Blue | Dark |
 | --- | --- |
-| <img src="docs/screens/fixtures.webp" alt="Fixtures in the blue theme" width="420"> | <img src="docs/screens/fixtures-dark.webp" alt="Fixtures in the dark theme" width="420"> |
+| <img src="docs/screens/fixtures.webp" alt="The fixtures board in the blue theme" width="420"> | <img src="docs/screens/fixtures-dark.webp" alt="The fixtures board in the dark theme" width="420"> |
 
 ## The stadiums
 
@@ -137,7 +137,7 @@ To use your own MongoDB, GitHub login or email, see the [developer guide](docs/D
 
 | Run your events | Check tickets in |
 | --- | --- |
-| <img src="docs/evidence/organizer-dashboard.webp" alt="Organizer dashboard with sales for each event" width="420"> | <img src="docs/evidence/gate-check-in.webp" alt="Attendee list with a ticket just checked in" width="420"> |
+| <img src="docs/evidence/organizer-dashboard.webp" alt="Organizer dashboard with sales for each event" width="420"> | <img src="docs/evidence/gate-check-in.webp" alt="Attendee list with a large Let in banner after a ticket was checked in" width="420"> |
 
 The live site has all of this. The simple demo on your computer only covers picking seats and booking.
 
