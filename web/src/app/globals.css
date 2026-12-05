@@ -37,6 +37,43 @@
 
 :root {
   color-scheme: dark;
+  /* motion: ease-out for things arriving, ease-in-out for things moving on screen */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  accent-color: var(--color-score);
+  caret-color: var(--color-score);
+  scrollbar-color: var(--color-line) var(--color-night);
+}
+
+::selection {
+  background: var(--color-score);
+  color: var(--color-score-ink);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Anything pressable gives way slightly under the finger. */
+.press,
+.btn-go,
+.btn-quiet,
+.chip {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+.press:active,
+.btn-go:active,
+.btn-quiet:active,
+.chip:active {
+  transform: scale(0.97);
 }
 
 /* Dark theme: graphite instead of cobalt. Same lime action, same paper
@@ -96,13 +133,11 @@ body {
     padding: 0.8rem 1.35rem;
     font-size: 0.9375rem;
     font-weight: 700;
-    transition: background-color 0.15s ease, transform 0.1s ease;
   }
-  .btn-go:hover {
-    background: #e4ff7a;
-  }
-  .btn-go:active {
-    transform: scale(0.98);
+  @media (hover: hover) and (pointer: fine) {
+    .btn-go:hover {
+      background: #e4ff7a;
+    }
   }
   .btn-quiet {
     display: inline-flex;
@@ -115,11 +150,12 @@ body {
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--color-flood);
-    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
-  .btn-quiet:hover {
-    background: var(--color-stand-2);
-    border-color: #4256c0;
+  @media (hover: hover) and (pointer: fine) {
+    .btn-quiet:hover {
+      background: var(--color-stand-2);
+      border-color: #4256c0;
+    }
   }
   /* Pill chips, as in a category row */
   .chip {
@@ -132,7 +168,6 @@ body {
     font-weight: 600;
     background: var(--color-stand);
     color: var(--color-flood);
-    transition: background-color 0.15s ease, color 0.15s ease;
   }
   .chip[aria-selected="true"],
   .chip[aria-pressed="true"] {
@@ -151,13 +186,19 @@ body {
   }
 }
 
+/* Reduced motion: nothing travels, but fades and colour changes stay so feedback isn't lost. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  }
+  .press:active,
+  .btn-go:active,
+  .btn-quiet:active,
+  .chip:active {
+    transform: none;
   }
 }
 

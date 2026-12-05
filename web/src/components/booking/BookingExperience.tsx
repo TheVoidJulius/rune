@@ -75,6 +75,17 @@ function EventBooking({ event }: { event: EventItem }) {
     return () => clearInterval(t);
   }, [ready]);
 
+  // Opened from the home page's stadium plan (/event/<id>?block=L05): fly straight to that block.
+  useEffect(() => {
+    if (!ready) return;
+    const id = new URLSearchParams(location.search).get("block");
+    const { venue, focus } = useBooking.getState();
+    const section = id ? venue?.sections.find((s) => s.id === id) : undefined;
+    if (!section) return;
+    const t = setTimeout(() => focus(section.index), 900); // after the opening aerial shot settles
+    return () => clearTimeout(t);
+  }, [ready]);
+
   // With the API: load the seats on every (re)connection, then follow changes as they happen.
   useEffect(() => {
     if (!ready || !remoteEnabled) return;

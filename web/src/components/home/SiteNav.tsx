@@ -18,10 +18,10 @@ export default function SiteNav({ active = "home" }: { active?: "home" | "ticket
         </Link>
         <div className="flex items-center gap-2">
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
-          <Link href="/#fixtures" className={`rounded-full px-4 py-2 text-[0.95rem] font-semibold transition-colors ${active === "home" ? "bg-stand" : "text-dim hover:text-flood"}`}>
+          <Link href="/#fixtures" className={`press grid min-h-11 place-items-center rounded-full px-4 text-[0.95rem] font-semibold ${active === "home" ? "bg-stand" : "text-dim hover:text-flood"}`}>
             Fixtures
           </Link>
-          <Link href="/tickets" className={`rounded-full px-4 py-2 text-[0.95rem] font-semibold transition-colors ${active === "tickets" ? "bg-stand" : "text-dim hover:text-flood"}`}>
+          <Link href="/tickets" className={`press grid min-h-11 place-items-center rounded-full px-4 text-[0.95rem] font-semibold ${active === "tickets" ? "bg-stand" : "text-dim hover:text-flood"}`}>
             My tickets
           </Link>
         </nav>

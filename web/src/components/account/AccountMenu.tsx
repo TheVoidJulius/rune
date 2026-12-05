@@ -28,7 +28,7 @@ export default function AccountMenu() {
   }, [open]);
 
   if (!remoteEnabled || !ready) return null;
-  if (!user) return <Link href="/login" className="rounded-full bg-score px-4 py-2 text-[0.95rem] font-bold text-score-ink">Log in</Link>;
+  if (!user) return <Link href="/login" className="press grid min-h-11 place-items-center rounded-full bg-score px-4 text-[0.95rem] font-bold text-score-ink">Log in</Link>;
 
   const unread = notices.filter((n) => !n.read).length;
   const item = "block w-full rounded-[12px] px-3 py-2.5 text-left text-sm font-medium hover:bg-stand-2";
