@@ -62,6 +62,13 @@ function LocalTicketList() {
   return <Orders orders={orders} />;
 }
 
+/** The current time, read once in the browser after the page loads (never while prerendering). */
+function useNow() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => setNow(Date.now()), []);
+  return now;
+}
+
 /** "today", "tomorrow", "in 9 days", or null once it has started. */
 function startsIn(iso: string, now: number) {
   const days = Math.floor((new Date(iso).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
@@ -71,7 +78,7 @@ function startsIn(iso: string, now: number) {
 
 function Orders({ orders, onCancelled }: { orders: Order[]; onCancelled?: (o: Order) => void }) {
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
-  const [now] = useState(Date.now);
+  const now = useNow();
   if (orders.length === 0)
     return (
       <div className="mt-12 max-w-md">
@@ -83,7 +90,8 @@ function Orders({ orders, onCancelled }: { orders: Order[]; onCancelled?: (o: Or
       </div>
     );
 
-  const upcoming = orders.filter((o) => o.status !== "cancelled" && Date.parse(o.eventDate) > now).sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+  // until the clock is read in the browser, treat every live booking as upcoming
+  const upcoming = orders.filter((o) => o.status !== "cancelled" && Date.parse(o.eventDate) > (now ?? 0)).sort((a, b) => a.eventDate.localeCompare(b.eventDate));
   const past = orders.filter((o) => !upcoming.includes(o));
   const shown = tab === "upcoming" ? upcoming : past;
 
@@ -107,7 +115,7 @@ function Orders({ orders, onCancelled }: { orders: Order[]; onCancelled?: (o: Or
       <div className="mt-10 space-y-16">
         {shown.map((o) => {
           const d = formatEventDate(o.eventDate);
-          const soon = o.status !== "cancelled" ? startsIn(o.eventDate, now) : null;
+          const soon = now && o.status !== "cancelled" ? startsIn(o.eventDate, now) : null;
           return (
             <section key={o.id} aria-label={o.eventTitle}>
               <div className="grid grid-cols-[auto_1fr] items-center gap-x-5 border-b border-white/20 pb-5">
@@ -151,8 +159,8 @@ function Orders({ orders, onCancelled }: { orders: Order[]; onCancelled?: (o: Or
 function CancelBooking({ order, onCancelled }: { order: Order; onCancelled: (o: Order) => void }) {
   const [step, setStep] = useState<"idle" | "sure" | "busy">("idle");
   const [error, setError] = useState("");
-  const [now] = useState(Date.now);
-  if (Date.parse(order.eventDate) <= now || order.seats.some((s) => s.checkedInAt)) return null;
+  const now = useNow();
+  if (!now || Date.parse(order.eventDate) <= now || order.seats.some((s) => s.checkedInAt)) return null;
 
   const cancel = async () => {
     setStep("busy");
