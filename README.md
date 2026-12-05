@@ -84,9 +84,27 @@ Day matches are shown in late-afternoon sun. Evening matches are shown under flo
 
 ## Try it on your computer
 
-Or skip the setup and use the live site, which has real accounts and live seats: **https://zen-thevoidjulius.vercel.app**. Payments are simulated, so no money moves. The server sleeps when nobody visits, so the first load can take a minute.
+You need [Node.js](https://nodejs.org) 22 or newer. Open two terminals in the project folder.
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+**1. Start the API** (Express, with its own MongoDB and demo data):
+
+```bash
+cd server
+npm install
+npm run dev:local
+```
+
+The first run downloads MongoDB (about 800 MB), so it takes a few minutes. When it says `Zen API on http://localhost:4000`, it's ready.
+
+**2. Start the website:**
+
+In the `web` folder, make a file called `.env.local` with this one line:
+
+```
+NEXT_PUBLIC_API_URL=http://localhost:4000
+```
+
+Then:
 
 ```bash
 cd web
@@ -94,9 +112,21 @@ npm install
 npm run dev
 ```
 
-Then open **http://localhost:3000**.
+**3. Open http://localhost:3000** and log in:
 
-This starts the simple demo, where seats, other buyers and payments are simulated in your browser. To run it with the real server and database, see the [developer guide](docs/DEVELOPMENT.md#booking-backend).
+| Account | Email | Password |
+| --- | --- | --- |
+| Organizer | `organizer@zen.test` | `zen-demo-123` |
+| Admin | `admin@zen.test` | `zen-demo-123` |
+| Fan | Sign up with any email | |
+
+These accounts exist only on your computer. Payments are simulated, and emails are saved as files in `server/.mail`.
+
+**Just want to look around?** Skip step 1 and the `.env.local` file. The site then runs as a demo in your browser, with no accounts.
+
+**Prefer not to install anything?** Use the live site: **https://zen-thevoidjulius.vercel.app**. It has real accounts and live seats, and payments are simulated, so no money moves. Its server sleeps when nobody visits, so the first load can take a minute.
+
+To use your own MongoDB, GitHub login or email, see the [developer guide](docs/DEVELOPMENT.md#booking-backend).
 
 ## What you can do
 
@@ -124,7 +154,7 @@ docs/      screenshots and the developer guide
 
 **Built with:** React and Next.js, React Three Fiber, Tailwind CSS, Node.js, Express, MongoDB with Mongoose, JWT and bcrypt, Socket.IO, Nodemailer, Razorpay (test payments) and Blender.
 
-Want the details, like how the stadiums are generated, how seat views are rendered or how seat holds work? Read the **[developer guide](docs/DEVELOPMENT.md)**, the **[API guide](docs/API.md)** and **[how the backend works](docs/VIVA.md)**.
+Want the details, like how the stadiums are generated, how seat views are rendered or how seat holds work? Read the **[developer guide](docs/DEVELOPMENT.md)**, the **[API guide](docs/API.md)**, the **[database schema](docs/SCHEMA.md)** and **[how the backend works](docs/VIVA.md)**.
 
 ## Coming next
 
