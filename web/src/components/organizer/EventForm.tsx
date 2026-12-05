@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Field from "@/components/Field";
+import { FixtureRow } from "@/components/home/EventBrowser";
 import { api, type ApiError } from "@/lib/api";
 import type { EventItem, EventKind } from "@/lib/events";
 import { CATEGORIES, VENUES, type Category, type VenueId } from "@/lib/venue";
@@ -46,9 +47,33 @@ export default function EventForm({ event, onDone }: { event?: EventItem; onDone
     }
   };
 
+  // what fans will see on the fixtures board, updated as the form changes
+  const venue = VENUES[form.venueId];
+  const title = form.title.trim() || "Your event";
+  const versus = title.match(/^(.+?)\s+(vs?\.?\s+.+)$/i);
+  const preview: EventItem = {
+    id: "preview",
+    kind: form.kind,
+    title,
+    subtitle: form.subtitle.trim(),
+    date: form.date ? `${form.date}:00+05:30` : new Date(Date.now() + 30 * 86_400_000).toISOString(),
+    venueId: form.venueId,
+    venue: venue.name,
+    city: venue.city,
+    prices: Object.fromEntries(CATEGORIES.map((c) => [c, Number(prices[c]) || 0])) as Record<Category, number>,
+    demand: 0,
+    gradient: ["#0b1650", form.block],
+    block: form.block,
+    headline: versus ? [versus[1], versus[2]] : [title, ""],
+  };
+
   return (
-    <form onSubmit={submit} noValidate className="mx-auto max-w-2xl space-y-5">
+    <form onSubmit={submit} noValidate className="mx-auto max-w-3xl space-y-5">
       <h1 className="signage text-[4rem]">{event ? "Edit event" : "New event"}</h1>
+      <div className="sticky top-3 z-10 overflow-hidden rounded-[20px] shadow-[0_18px_40px_-18px_rgb(3_8_40/0.9)]">
+        <FixtureRow e={preview} preview />
+      </div>
+      <p className="text-sm text-dim">This is how fans will see it on the fixtures board.</p>
       <Field label="Title, for example Lions vs Tigers" value={form.title} error={errors.title} onChange={set("title")} />
       <Field label="Short description (optional)" value={form.subtitle} error={errors.subtitle} onChange={set("subtitle")} />
       <div className="grid gap-5 sm:grid-cols-3">

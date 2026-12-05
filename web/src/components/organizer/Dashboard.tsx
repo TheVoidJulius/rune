@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import SiteNav from "@/components/home/SiteNav";
 import { useAccount } from "@/lib/account";
 import { api, remoteEnabled } from "@/lib/api";
@@ -67,7 +68,7 @@ function EventList({ isAdmin, go }: { isAdmin: boolean; go: (v: View) => void })
         </p>
       )}
       {events?.length === 0 && <p className="mt-8">Add your first event and it goes on sale straight away.</p>}
-      <ul className="mt-8 space-y-3">
+      <ul className="mt-8 border-t border-line">
         {events?.map((e) => <EventRow key={e.id} e={e} go={go} reload={load} />)}
       </ul>
     </>
@@ -96,34 +97,65 @@ function EventRow({ e, go, reload }: { e: ManagedEvent; go: (v: View) => void; r
     setSure(false);
   };
 
+  const share = e.capacity ? e.tickets / e.capacity : 0;
   return (
-    <li className={`rounded-[22px] bg-stand p-5 ${live ? "" : "opacity-70"}`}>
-      <div className="flex flex-col gap-4 md:flex-row md:items-center">
-        <span className="h-3 w-12 shrink-0 rounded-full md:h-14 md:w-3" style={{ background: e.block }} aria-hidden />
-        <div className="min-w-0 flex-1">
-          <h2 className="signage text-3xl">{e.title}</h2>
-          <p className="mt-1 text-sm text-dim">
-            {d.full}, {d.time}. {e.venue}, {e.city}
+    <li className={`border-b border-line py-6 ${live ? "" : "opacity-60"}`}>
+      <div className="grid grid-cols-[4.5rem_1fr] items-center gap-x-5 gap-y-4 md:grid-cols-[5.5rem_1fr_15rem_auto]">
+        <span className="text-center leading-none">
+          <span className="signage block text-[3.4rem]">{Number(d.day)}</span>
+          <span className="mt-1 block text-sm font-bold">{d.month.charAt(0) + d.month.slice(1).toLowerCase()}</span>
+        </span>
+        <div className="min-w-0">
+          <h2 className="signage text-[2.2rem] leading-[0.9]">
+            <span className="mr-2.5 inline-block h-3.5 w-3.5 rounded-full align-middle" style={{ background: e.block }} aria-hidden />
+            {e.title}
+          </h2>
+          <p className="mt-1.5 text-sm text-dim">
+            {d.weekdayLong}, {d.time}. {e.venue}, {e.city}
             {!live && <b className="text-alert"> Cancelled</b>}
           </p>
         </div>
-        <p className="tabular text-sm md:text-right">
-          <b className="block text-lg">{inr(e.revenue)}</b>
-          <span className="text-dim">{e.tickets.toLocaleString("en-IN")} of {e.capacity.toLocaleString("en-IN")} seats</span>
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => go({ name: "attendees", event: e })} className="btn-quiet">Attendees</button>
-          {live && <button onClick={() => go({ name: "form", event: e })} className="btn-quiet">Edit</button>}
-          {(live || deletable) && <button onClick={() => setSure(true)} className="btn-quiet">{deletable ? "Delete" : "Call off"}</button>}
+        {/* seats sold: the bar fills with the event's own colour */}
+        <div className="col-span-2 md:col-span-1">
+          <div className="flex items-baseline justify-between text-sm">
+            <b className="tabular text-lg">{inr(e.revenue)}</b>
+            <span className="tabular text-dim">
+              {e.tickets.toLocaleString("en-IN")} of {e.capacity.toLocaleString("en-IN")} seats
+            </span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-stand-2" role="meter" aria-valuemin={0} aria-valuemax={e.capacity} aria-valuenow={e.tickets} aria-label="Seats sold">
+            <motion.div
+              className="h-full origin-left rounded-full"
+              style={{ background: e.block }}
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: Math.max(share, e.tickets ? 0.015 : 0) }}
+              transition={{ duration: 0.7, ease: [0.23, 1, 0.32, 1] }}
+            />
+          </div>
+        </div>
+        <div className="col-span-2 flex flex-wrap gap-2 md:col-span-1 md:justify-end">
+          <button onClick={() => go({ name: "attendees", event: e })} className="btn-quiet min-h-11">Attendees</button>
+          {live && <button onClick={() => go({ name: "form", event: e })} className="btn-quiet min-h-11">Edit</button>}
+          {(live || deletable) && <button onClick={() => setSure(true)} className="btn-quiet min-h-11">{deletable ? "Delete" : "Call off"}</button>}
         </div>
       </div>
-      {sure && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4 text-sm">
-          <span>{deletable ? "Delete this event for good?" : `Call it off and refund ${e.bookings} ${e.bookings === 1 ? "booking" : "bookings"}? This can't be undone.`}</span>
-          <button onClick={remove} disabled={busy} className="rounded-full bg-alert px-4 py-2 font-bold text-ink disabled:opacity-60">{deletable ? "Delete it" : "Call it off"}</button>
-          <button onClick={() => setSure(false)} disabled={busy} className="font-semibold underline underline-offset-4">Keep it</button>
-        </div>
-      )}
+      <AnimatePresence initial={false}>
+        {sure && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0, transition: { duration: 0.15 } }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="mt-5 flex flex-wrap items-center gap-3 rounded-[16px] bg-alert/15 px-4 py-3 text-sm">
+              <span>{deletable ? "Delete this event for good?" : `Call it off and refund ${e.bookings} ${e.bookings === 1 ? "booking" : "bookings"}? This can't be undone.`}</span>
+              <button onClick={remove} disabled={busy} className="press min-h-11 rounded-full bg-alert px-4 font-bold text-ink disabled:opacity-60">{deletable ? "Delete it" : "Call it off"}</button>
+              <button onClick={() => setSure(false)} disabled={busy} className="min-h-11 font-semibold underline underline-offset-4">Keep it</button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {error && <p role="alert" className="mt-3 text-sm text-alert">{error}</p>}
     </li>
   );

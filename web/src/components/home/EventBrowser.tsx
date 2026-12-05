@@ -77,15 +77,18 @@ export default function EventBrowser() {
   );
 }
 
-function FixtureRow({ e }: { e: EventItem; index: number }) {
+/** One fixture on the board. `preview` shows it lit, as a plain box, for the organizer's event form. */
+export function FixtureRow({ e, preview = false }: { e: EventItem; index?: number; preview?: boolean }) {
   const reduce = useReducedMotion();
-  const [on, setOn] = useState(false);
+  const [hovered, setOn] = useState(false);
+  const on = preview || hovered;
   const d = formatEventDate(e.date);
   const from = Math.min(...Object.entries(e.prices).filter(([c]) => c !== "VIP").map(([, p]) => p));
   const sold = Math.round(e.demand * 100);
 
+  const Box = preview ? PreviewBox : Link;
   return (
-    <Link
+    <Box
       href={`/event/${e.id}`}
       aria-label={`${e.title}, ${d.weekdayLong} ${Number(d.day)} ${d.monthLong} at ${d.time}, ${e.venue}. Seats from ${inr(from)}`}
       onPointerEnter={(ev) => ev.pointerType === "mouse" && setOn(true)}
@@ -144,6 +147,14 @@ function FixtureRow({ e }: { e: EventItem; index: number }) {
         </span>
       </span>
       <span className="pointer-events-none absolute inset-0 rounded-[4px] ring-0 ring-score group-focus-visible:ring-3" aria-hidden />
-    </Link>
+    </Box>
+  );
+}
+
+function PreviewBox({ children, className }: { children: React.ReactNode; className?: string; href?: string } & Record<string, unknown>) {
+  return (
+    <div className={className} aria-hidden>
+      {children}
+    </div>
   );
 }

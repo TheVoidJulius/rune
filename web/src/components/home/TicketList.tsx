@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { LayoutGroup, motion } from "framer-motion";
 import { useAccount } from "@/lib/account";
 import { getOrders, type Order } from "@/lib/booking";
-import { inr } from "@/lib/events";
+import { formatEventDate, inr } from "@/lib/events";
 import OrderTicket from "@/components/ticket/OrderTicket";
 import { cancelOrder, myOrders, remoteEnabled } from "@/lib/remote";
 
@@ -61,7 +62,16 @@ function LocalTicketList() {
   return <Orders orders={orders} />;
 }
 
+/** "today", "tomorrow", "in 9 days", or null once it has started. */
+function startsIn(iso: string, now: number) {
+  const days = Math.floor((new Date(iso).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86_400_000);
+  if (Date.parse(iso) <= now) return null;
+  return days <= 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`;
+}
+
 function Orders({ orders, onCancelled }: { orders: Order[]; onCancelled?: (o: Order) => void }) {
+  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+  const [now] = useState(Date.now);
   if (orders.length === 0)
     return (
       <div className="mt-12 max-w-md">
@@ -73,33 +83,68 @@ function Orders({ orders, onCancelled }: { orders: Order[]; onCancelled?: (o: Or
       </div>
     );
 
+  const upcoming = orders.filter((o) => o.status !== "cancelled" && Date.parse(o.eventDate) > now).sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+  const past = orders.filter((o) => !upcoming.includes(o));
+  const shown = tab === "upcoming" ? upcoming : past;
+
   return (
-    <div className="mt-10 space-y-14">
-      {orders.map((o) => (
-        <section key={o.id} aria-label={o.eventTitle}>
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-            <h2 className="signage text-5xl">{o.eventTitle}</h2>
-            <p className="text-sm text-white/80">
-              Order <span className="tabular font-semibold text-white">{o.id}</span>, paid <span className="tabular font-semibold text-white">{inr(o.total)}</span>
-            </p>
-          </div>
-          {o.status === "cancelled" ? (
-            <p className="mt-3 rounded-[16px] bg-white/10 px-4 py-3">
-              Cancelled. {o.refund === "failed" ? "Your refund needs a manual check." : `${inr(o.total)} is being refunded.`}
-            </p>
-          ) : (
-            <>
-              <div className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-                {o.seats.map((s) => (
-                  <OrderTicket key={s.id} order={o} seat={s} />
-                ))}
+    <>
+      <LayoutGroup id="ticket-tabs">
+        <div role="tablist" aria-label="Which tickets" className="mt-8 inline-flex rounded-full bg-white/10 p-1">
+          {([["upcoming", "Upcoming", upcoming.length], ["past", "Past and cancelled", past.length]] as const).map(([key, label, n]) => (
+            <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`press relative min-h-11 rounded-full px-4 text-sm font-semibold ${tab === key ? "text-ink" : "text-white/85"}`}>
+              {tab === key && <motion.span layoutId="ticket-tab" className="absolute inset-0 rounded-full bg-white" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+              <span className="relative">
+                {label} <span className="tabular opacity-60">{n}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </LayoutGroup>
+
+      {shown.length === 0 && <p className="mt-10 text-white/85">{tab === "upcoming" ? "Nothing coming up. Your next booking will appear here." : "Tickets move here after the event, or when a booking is cancelled."}</p>}
+
+      <div className="mt-10 space-y-16">
+        {shown.map((o) => {
+          const d = formatEventDate(o.eventDate);
+          const soon = o.status !== "cancelled" ? startsIn(o.eventDate, now) : null;
+          return (
+            <section key={o.id} aria-label={o.eventTitle}>
+              <div className="grid grid-cols-[auto_1fr] items-center gap-x-5 border-b border-white/20 pb-5">
+                <span className="row-span-2 text-center leading-none">
+                  <span className="signage block text-[4.2rem]">{Number(d.day)}</span>
+                  <span className="mt-1 block text-sm font-bold">{d.month.charAt(0) + d.month.slice(1).toLowerCase()}</span>
+                </span>
+                <h2 className="signage text-[2.6rem] leading-[0.9] md:text-5xl">{o.eventTitle}</h2>
+                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85">
+                  {soon && <span className="rounded-full bg-score px-2.5 py-0.5 font-bold text-score-ink">{soon}</span>}
+                  <span>
+                    {d.weekdayLong}, {d.time}. {o.venue}
+                  </span>
+                  <span>
+                    Order <span className="tabular font-semibold text-white">{o.id}</span>, paid <span className="tabular font-semibold text-white">{inr(o.total)}</span>
+                  </span>
+                </p>
               </div>
-              {onCancelled && <CancelBooking order={o} onCancelled={onCancelled} />}
-            </>
-          )}
-        </section>
-      ))}
-    </div>
+              {o.status === "cancelled" ? (
+                <p className="mt-4 rounded-[16px] bg-white/10 px-4 py-3">
+                  Cancelled. {o.refund === "failed" ? "Your refund needs a manual check." : `${inr(o.total)} is being refunded.`}
+                </p>
+              ) : (
+                <>
+                  <div className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                    {o.seats.map((s) => (
+                      <OrderTicket key={s.id} order={o} seat={s} />
+                    ))}
+                  </div>
+                  {onCancelled && <CancelBooking order={o} onCancelled={onCancelled} />}
+                </>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
