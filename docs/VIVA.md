@@ -31,6 +31,8 @@ This is MVC: the models, the controllers, and React as the view.
 
 ## The database
 
+Every field and index, with a diagram, is in [SCHEMA.md](SCHEMA.md).
+
 - **User**: name, email, hashed password, role, GitHub id.
 - **Event**: details, prices, and a reference to its organizer.
 - **SeatState**: one document per held or sold seat. A free seat has no document, so an empty 50,000-seat stadium stores nothing.

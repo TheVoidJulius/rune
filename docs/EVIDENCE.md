@@ -15,6 +15,7 @@ The screenshots were taken on a local copy of the same code, with made-up people
 | Asked for | Where |
 | --- | --- |
 | Express server, MVC, modular routes | [`server/src`](../server/src): `routes`, `middleware`, `controllers`, `services`, `models` |
+| Schema design | [SCHEMA.md](SCHEMA.md): every collection, field, link and index, with a diagram |
 | Mongoose schemas | [`server/src/models`](../server/src/models): User, Event, SeatState, Booking, Notification |
 | API route list | [API.md](API.md) |
 | How it fits together | [VIVA.md](VIVA.md) |
