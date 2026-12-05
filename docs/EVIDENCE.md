@@ -79,6 +79,8 @@ EventEmitter connects the parts: [`bus.js`](../server/src/services/bus.js) annou
 
 Documentation: [README](../README.md), [API guide](API.md), [how the backend works](VIVA.md), [setup and deployment](DEVELOPMENT.md).
 
+How the project was built, day by day: [development timeline](TIMELINE.md).
+
 Automated tests: `npm test` in `server/` runs 22 tests, 17 of them against a real MongoDB. One has two fans ask for the same seat at the same moment, 15 times over, and checks that exactly one gets it.
 
 ## Extra features

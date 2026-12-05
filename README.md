@@ -154,7 +154,7 @@ docs/      screenshots and the developer guide
 
 **Built with:** React and Next.js, React Three Fiber, Tailwind CSS, Node.js, Express, MongoDB with Mongoose, JWT and bcrypt, Socket.IO, Nodemailer, Razorpay (test payments) and Blender.
 
-Want the details, like how the stadiums are generated, how seat views are rendered or how seat holds work? Read the **[developer guide](docs/DEVELOPMENT.md)**, the **[API guide](docs/API.md)**, the **[database schema](docs/SCHEMA.md)** and **[how the backend works](docs/VIVA.md)**.
+Want the details, like how the stadiums are generated, how seat views are rendered or how seat holds work? Read the **[developer guide](docs/DEVELOPMENT.md)**, the **[API guide](docs/API.md)**, the **[database schema](docs/SCHEMA.md)**, **[how the backend works](docs/VIVA.md)** and the **[development timeline](docs/TIMELINE.md)**.
 
 ## Coming next
 
